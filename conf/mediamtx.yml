@@ -1,0 +1,37 @@
+logLevel: info
+logDestinations: [stdout]
+
+rtspAddress: :8554
+rtspEncryption: "no"
+rtspAuthMethods: [basic]
+
+rtmpAddress: :1935
+rtmpEncryption: "no"
+
+hlsAddress: :8888
+hlsEncryption: false
+hlsAlwaysRemux: true
+hlsVariant: mpegts
+hlsSegmentCount: 3
+hlsSegmentDuration: 1s
+hlsPartDuration: 200ms
+
+webrtc: true
+webrtcAddress: :8889
+webrtcEncryption: false
+webrtcAllowOrigins: ["*"]
+srt: false
+moq: false
+
+api: true
+apiAddress: :9997
+
+readTimeout: 10s
+writeTimeout: 10s
+writeQueueSize: 256
+
+paths:
+  all:
+    source: publisher
+    sourceOnDemand: false
+    record: false

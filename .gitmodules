@@ -1,0 +1,3 @@
+[submodule "vendor/mediamtx"]
+	path = vendor/mediamtx
+	url = https://github.com/bluenviron/mediamtx.git

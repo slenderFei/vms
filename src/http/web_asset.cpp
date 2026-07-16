@@ -1,0 +1,2818 @@
+#include "vms_lite/web_asset.hpp"
+
+namespace vms_lite {
+
+std::string_view embeddedIndexHtml() {
+    static constexpr char kHtml[] = R"HTML(<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>VMS-lite</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --top: #566879;
+      --top-dark: #4d5f70;
+      --side: #202a33;
+      --side-active: #121a21;
+      --bg: #e9eef4;
+      --panel: #ffffff;
+      --line: #dde4eb;
+      --line-dark: #cbd5df;
+      --ink: #3f4b56;
+      --muted: #7a8793;
+      --blue: #00a7dd;
+      --blue-dark: #2d78b8;
+      --green: #16883a;
+      --orange: #f39800;
+      --red: #d9534f;
+      --btn: #526477;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 1120px;
+      color: var(--ink);
+      background: var(--bg);
+      font: 14px/1.45 Arial, "Microsoft YaHei", sans-serif;
+    }
+    button, input, select {
+      font: inherit;
+    }
+    button {
+      border: 0;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button:disabled {
+      cursor: default;
+      opacity: .45;
+    }
+    .topbar {
+      height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--top);
+      color: #fff;
+    }
+    .brand {
+      width: 176px;
+      height: 50px;
+      display: flex;
+      align-items: center;
+      padding-left: 42px;
+      font-size: 20px;
+      background: var(--top-dark);
+    }
+    .hamburger {
+      width: 44px;
+      height: 50px;
+      margin-left: 8px;
+      color: #fff;
+      background: transparent;
+      font-size: 18px;
+    }
+    .top-left, .top-right {
+      display: flex;
+      align-items: center;
+      height: 50px;
+    }
+    .top-right {
+      gap: 24px;
+      padding-right: 16px;
+      font-size: 13px;
+    }
+    .net {
+      color: #d5dee7;
+      line-height: 1.2;
+      text-align: right;
+      font-size: 12px;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 176px minmax(0, 1fr);
+      min-height: calc(100vh - 50px);
+    }
+    .sidebar {
+      background: var(--side);
+      color: #d8e0e8;
+      padding-top: 2px;
+    }
+    .nav-item {
+      height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 17px;
+      color: #d8e0e8;
+      background: transparent;
+      width: 100%;
+      text-align: left;
+      border-left: 3px solid transparent;
+    }
+    .nav-item.active {
+      color: #fff;
+      background: var(--side-active);
+      border-left-color: #7fa6c8;
+      font-weight: 700;
+    }
+    .nav-icon {
+      width: 14px;
+      text-align: center;
+      color: #cfdae3;
+    }
+    .main {
+      padding: 16px 15px 44px;
+      min-height: calc(100vh - 50px);
+      position: relative;
+    }
+    .page-title {
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--top-dark);
+      font-size: 18px;
+      font-weight: 700;
+      border-top: 3px solid var(--top);
+      background: #fff;
+      margin-bottom: 0;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 18px 10px 20px;
+      background: #fff;
+      border-left: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+    }
+    .toolbar label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: #333;
+    }
+    .input, .select {
+      height: 30px;
+      border: 1px solid var(--line-dark);
+      border-radius: 3px;
+      padding: 0 10px;
+      color: var(--ink);
+      background: #fff;
+      outline: none;
+    }
+    .input:focus, .select:focus {
+      border-color: #8fb2cf;
+    }
+    .input.search {
+      width: 220px;
+    }
+    .select {
+      min-width: 90px;
+    }
+    .btn {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 3px;
+      color: #fff;
+      background: var(--btn);
+    }
+    .btn.active-layout {
+      background: var(--top);
+    }
+    .btn.blue { background: var(--blue); }
+    .btn.orange { background: var(--orange); }
+    .btn.red { background: var(--red); }
+    .btn.ghost {
+      color: var(--ink);
+      border: 1px solid var(--line-dark);
+      background: #fff;
+    }
+    .btn + .btn {
+      margin-left: 4px;
+    }
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .metric-card {
+      min-height: 336px;
+      padding: 18px 28px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    .metric-title {
+      text-align: center;
+      margin: 0 0 28px;
+      color: #333;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .rings {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      min-height: 190px;
+    }
+    .ring {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: conic-gradient(var(--blue-dark) var(--p), #e6ebf1 0);
+      position: relative;
+      color: #555;
+      font-size: 12px;
+    }
+    .ring::before {
+      content: "";
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: #fff;
+      position: absolute;
+    }
+    .ring span {
+      position: relative;
+    }
+    .ring-label {
+      text-align: center;
+      margin-top: 10px;
+      line-height: 1.7;
+    }
+    .ring-label b {
+      color: var(--blue-dark);
+    }
+    .bar-chart {
+      height: 205px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-around;
+      border-bottom: 1px solid #c8d0d8;
+      background: repeating-linear-gradient(to top, transparent 0, transparent 31px, #d0d0d0 32px);
+      padding: 0 20px;
+    }
+    .bar {
+      width: 60px;
+      background: #5f99c9;
+      min-height: 4px;
+    }
+    .bar-name {
+      display: flex;
+      justify-content: space-around;
+      padding-top: 8px;
+      font-size: 12px;
+      color: #333;
+    }
+    .spark {
+      height: 205px;
+      border-left: 1px solid #c8d0d8;
+      border-bottom: 1px solid #c8d0d8;
+      background: repeating-linear-gradient(to top, transparent 0, transparent 39px, #d0d0d0 40px),
+                  repeating-linear-gradient(to right, transparent 0, transparent 118px, #d0d0d0 119px);
+      position: relative;
+      overflow: hidden;
+    }
+    .spark svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .table-wrap {
+      background: #fff;
+      border: 1px solid var(--line);
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      min-width: 1180px;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    th, td {
+      height: 48px;
+      padding: 0 10px;
+      border-bottom: 1px solid var(--line);
+      color: #4f5963;
+      text-align: left;
+      vertical-align: middle;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    th {
+      color: #6d7781;
+      font-weight: 700;
+      background: #fff;
+    }
+    tbody tr:nth-child(odd) {
+      background: #fff;
+    }
+    tbody tr:nth-child(even) {
+      background: #f7f7f7;
+    }
+    tbody tr:hover {
+      background: #eef3f7;
+    }
+    .online { color: var(--green); }
+    .offline { color: #a8b3bd; }
+    .name-link {
+      color: #ff7900;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .pager {
+      height: 64px;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 24px;
+      padding-right: 28px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-top: 0;
+    }
+    .footer {
+      position: fixed;
+      left: 176px;
+      right: 0;
+      bottom: 0;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255,255,255,.92);
+      border-top: 1px solid var(--line);
+      color: #333;
+      font-size: 13px;
+    }
+    .footer a { color: #0b8bd5; text-decoration: none; }
+    .empty {
+      height: 140px;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      background: #fff;
+    }
+    .toast {
+      min-width: 280px;
+      color: #e8eef5;
+      font-size: 12px;
+      text-align: right;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 30px;
+      background: rgba(0,0,0,.62);
+      z-index: 20;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      width: 760px;
+      max-height: calc(100vh - 60px);
+      background: #fff;
+      border: 1px solid #8996a3;
+      box-shadow: 0 8px 30px rgba(0,0,0,.25);
+      overflow: auto;
+    }
+    .modal.player-modal {
+      width: min(1200px, calc(100vw - 80px));
+    }
+    .modal-head {
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      color: var(--top-dark);
+      font-size: 18px;
+      font-weight: 700;
+      border-bottom: 1px solid var(--line);
+    }
+    .modal-close {
+      position: absolute;
+      right: 14px;
+      top: 10px;
+      width: 34px;
+      height: 34px;
+      color: #b7c0c8;
+      background: transparent;
+      font-size: 24px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 120px minmax(0, 1fr) 120px minmax(0, 1fr);
+      gap: 13px 10px;
+      padding: 22px 28px;
+      align-items: center;
+    }
+    .form-grid label {
+      color: #4e5963;
+      text-align: right;
+    }
+    .form-grid .wide-input {
+      grid-column: span 3;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 14px 28px;
+      border-top: 1px solid var(--line);
+      background: #f8fafc;
+    }
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 120px minmax(0, 1fr);
+      gap: 0;
+      padding: 18px 24px 24px;
+    }
+    .detail-grid dt, .detail-grid dd {
+      min-height: 38px;
+      display: flex;
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+    }
+    .detail-grid dt {
+      color: #6d7781;
+      font-weight: 700;
+    }
+    .detail-grid dd {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+    .player-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 330px;
+      gap: 20px;
+      padding: 10px;
+    }
+    video {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #111;
+      display: block;
+    }
+    .webrtc-frame {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border: 0;
+      background: #111;
+      display: block;
+    }
+    .protocol-panel {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      color: #dce6ef;
+      background: #111820;
+      border: 1px solid #1f2831;
+      text-align: center;
+    }
+    .protocol-panel h3 {
+      margin: 0 0 10px;
+      color: #fff;
+      font-size: 18px;
+    }
+    .protocol-panel p {
+      margin: 4px 0;
+      color: #aebdcc;
+      overflow-wrap: anywhere;
+    }
+    .protocol-panel code {
+      display: block;
+      margin-top: 12px;
+      padding: 8px 10px;
+      color: #e8eef5;
+      background: rgba(255,255,255,.08);
+      border-radius: 4px;
+      overflow-wrap: anywhere;
+    }
+    .ptz {
+      display: grid;
+      grid-template-columns: repeat(3, 48px);
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      margin: 16px 0 20px;
+    }
+    .ptz button {
+      width: 48px;
+      height: 38px;
+      background: #fff;
+      color: #333;
+      font-size: 24px;
+    }
+    .mic {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: #d8dde3 !important;
+      font-size: 20px !important;
+    }
+    .stream-info {
+      border-top: 2px solid var(--line-dark);
+      padding-top: 10px;
+      font-size: 13px;
+    }
+    .stream-info h3 {
+      margin: -12px 0 10px;
+      color: var(--top-dark);
+      font-size: 14px;
+      display: inline-block;
+      padding-right: 18px;
+      border-bottom: 2px solid var(--top-dark);
+      line-height: 34px;
+    }
+    .info-row {
+      display: grid;
+      grid-template-columns: 72px 1fr 72px 1fr;
+      min-height: 28px;
+      align-items: center;
+    }
+    .player-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+      border-top: 1px solid var(--line);
+    }
+    .tabs {
+      display: flex;
+    }
+    .tab {
+      height: 32px;
+      padding: 0 18px;
+      color: var(--top-dark);
+      border: 1px solid var(--line-dark);
+      border-left: 0;
+      background: #fff;
+    }
+    .tab:first-child { border-left: 1px solid var(--line-dark); }
+    .tab.active {
+      color: #fff;
+      background: var(--top);
+      border-color: var(--top);
+    }
+    .module-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .module-stat {
+      min-height: 82px;
+      padding: 14px 18px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+    }
+    .module-stat span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .module-stat b {
+      display: block;
+      margin-top: 8px;
+      color: #2f3c48;
+      font-size: 24px;
+    }
+    .module-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 8px;
+    }
+    .side-panel {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .side-head {
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      color: #4e5963;
+      font-weight: 700;
+      border-bottom: 1px solid var(--line);
+      background: #f8fafc;
+    }
+    .side-list {
+      max-height: 520px;
+      overflow: auto;
+    }
+    .side-item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+      min-height: 54px;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--line);
+      cursor: pointer;
+    }
+    .side-item:hover,
+    .side-item.active {
+      background: #eef3f7;
+    }
+    .side-item strong,
+    .cell-title strong {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #333;
+    }
+    .side-item small,
+    .cell-title small {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 46px;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 3px;
+      color: #fff;
+      background: #98a6b3;
+      font-size: 12px;
+    }
+    .status-pill.ok { background: var(--green); }
+    .status-pill.warn { background: var(--orange); }
+    .status-pill.off { background: #98a6b3; }
+    .status-pill.error { background: var(--red); }
+    .split-board {
+      display: grid;
+      gap: 6px;
+      min-height: 520px;
+      padding: 6px;
+      background: #2d3742;
+      border: 1px solid #1f2831;
+      border-radius: 4px;
+    }
+    .split-board.layout-1 { grid-template-columns: 1fr; }
+    .split-board.layout-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .split-board.layout-9 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .split-cell {
+      min-height: 160px;
+      display: grid;
+      grid-template-rows: 34px minmax(0, 1fr);
+      border: 2px solid transparent;
+      background: #111820;
+      overflow: hidden;
+    }
+    .split-cell.active {
+      border-color: var(--orange);
+    }
+    .cell-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 10px;
+      color: #dbe5ee;
+      background: rgba(255,255,255,.06);
+      font-size: 12px;
+    }
+    .cell-body {
+      position: relative;
+      display: grid;
+      place-items: center;
+      color: #95a5b5;
+      background: #0b1117;
+    }
+    .cell-body video {
+      width: 100%;
+      height: 100%;
+      aspect-ratio: auto;
+      object-fit: contain;
+      background: #05080b;
+    }
+    .cell-actions {
+      display: flex;
+      gap: 4px;
+    }
+    .map-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 380px;
+      gap: 8px;
+    }
+    .map-stage {
+      min-height: 560px;
+      position: relative;
+      background:
+        radial-gradient(circle at 18% 22%, rgba(0,167,221,.14), transparent 18%),
+        radial-gradient(circle at 78% 72%, rgba(22,136,58,.12), transparent 20%),
+        linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px) 0 0 / 44px 44px,
+        linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px) 0 0 / 44px 44px,
+        linear-gradient(135deg, #dce8f0, #f9fbfd);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .map-stage.empty-map {
+      display: grid;
+      place-items: center;
+    }
+    .map-legend {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      display: flex;
+      gap: 10px;
+      padding: 7px 10px;
+      color: #50606f;
+      background: rgba(255,255,255,.9);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      font-size: 12px;
+      z-index: 2;
+    }
+    .map-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .map-legend i {
+      width: 9px;
+      height: 9px;
+      display: inline-block;
+      border-radius: 50%;
+      background: #98a6b3;
+    }
+    .map-legend .ok { background: var(--green); }
+    .map-legend .live { background: var(--orange); }
+    .map-point {
+      position: absolute;
+      width: 128px;
+      min-height: 46px;
+      padding: 7px 9px;
+      transform: translate(-50%, -50%);
+      color: #2f3c48;
+      background: rgba(255,255,255,.95);
+      border: 1px solid var(--line-dark);
+      border-left: 4px solid #98a6b3;
+      border-radius: 4px;
+      box-shadow: 0 4px 14px rgba(31,40,49,.12);
+      cursor: pointer;
+      user-select: none;
+      z-index: 1;
+    }
+    .map-point.online {
+      border-left-color: var(--green);
+    }
+    .map-point.streaming {
+      border-left-color: var(--orange);
+    }
+    .map-point.active {
+      outline: 2px solid var(--orange);
+      z-index: 3;
+    }
+    .map-point.dragging {
+      cursor: grabbing;
+      opacity: .92;
+    }
+    .map-point strong,
+    .map-point span {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .map-point span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .map-point .point-meta {
+      margin-top: 4px;
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .map-focus-panel {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      width: 270px;
+      padding: 12px;
+      background: rgba(255,255,255,.94);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      box-shadow: 0 5px 18px rgba(31,40,49,.14);
+      z-index: 2;
+    }
+    .map-focus-panel h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+      color: #2f3c48;
+    }
+    .map-focus-panel p {
+      margin: 4px 0;
+      color: #697887;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+    .map-focus-panel .actions {
+      margin-top: 10px;
+    }
+    .form-panel {
+      padding: 18px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+    }
+    .form-panel h3 {
+      margin: 0 0 14px;
+      color: #333;
+      font-size: 16px;
+    }
+    .config-grid {
+      display: grid;
+      grid-template-columns: 130px minmax(0, 1fr) 130px minmax(0, 1fr);
+      gap: 12px 10px;
+      align-items: center;
+    }
+    .config-grid label {
+      text-align: right;
+      color: #56616b;
+    }
+    .config-grid .wide-input {
+      grid-column: span 3;
+    }
+    .mini-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .notice {
+      padding: 10px 14px;
+      color: #56616b;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+    }
+    .link-text {
+      color: #0b8bd5;
+      text-decoration: none;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="top-left">
+      <div class="brand">VMS-lite</div>
+      <button class="hamburger" type="button">≡</button>
+    </div>
+    <div class="top-right">
+      <div class="net">接收 ▲：<span id="rxRate">0.000 Mbps</span><br>发送 ▼：<span id="txRate">0.000 Mbps</span></div>
+      <div>下载使用</div>
+      <div>开发接口</div>
+      <div>欢迎, guest</div>
+      <div id="toast" class="toast"></div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <button class="nav-item active" data-view="overview"><span class="nav-icon">●</span>概览</button>
+      <button class="nav-item" data-view="devices"><span class="nav-icon">■</span>国标设备</button>
+      <button class="nav-item" data-view="split"><span class="nav-icon">▦</span>分屏展示</button>
+      <button class="nav-item" data-view="map"><span class="nav-icon">◆</span>电子地图</button>
+      <button class="nav-item" data-view="cloud"><span class="nav-icon">☁</span>云端录像</button>
+      <button class="nav-item" data-view="alarm"><span class="nav-icon">▲</span>报警查询</button>
+      <button class="nav-item" data-view="cascade"><span class="nav-icon">↥</span>国标级联</button>
+      <button class="nav-item" data-view="users"><span class="nav-icon">●</span>用户管理</button>
+      <button class="nav-item" data-view="logs"><span class="nav-icon">▣</span>操作日志</button>
+      <button class="nav-item" data-view="config"><span class="nav-icon">⚙</span>基础配置</button>
+      <button class="nav-item" data-view="version"><span class="nav-icon">◎</span>版本信息</button>
+    </aside>
+
+    <main class="main">
+      <section id="overviewView">
+        <div class="page-title">服务器概览</div>
+        <div class="overview-grid">
+          <div class="metric-card">
+            <h2 class="metric-title">通道信息</h2>
+            <div class="rings">
+              <div>
+                <div class="ring" id="deviceRing" style="--p:0%"><span id="devicePct">0%</span></div>
+                <div class="ring-label">在线数:<b id="onlineDevices">0</b><br>总设备:<b id="totalDevices">0</b></div>
+              </div>
+              <div>
+                <div class="ring" id="streamRing" style="--p:0%"><span id="streamPct">0%</span></div>
+                <div class="ring-label">在线流:<b id="activeStreams">0</b><br>总通道:<b id="totalChannels">0</b></div>
+              </div>
+            </div>
+          </div>
+          <div class="metric-card">
+            <h2 class="metric-title">负载信息</h2>
+            <div class="bar-chart">
+              <div class="bar" id="liveBar" style="height:20%"></div>
+              <div class="bar" id="playBar" style="height:20%"></div>
+              <div class="bar" id="recordBar" style="height:20%"></div>
+            </div>
+            <div class="bar-name"><span>直播(<b id="liveCount">0</b>)</span><span>播放(<b id="playCount">0</b>)</span><span>录像(<b>0</b>)</span></div>
+          </div>
+          <div class="metric-card">
+            <h2 class="metric-title">CPU使用</h2>
+            <div class="spark">
+              <svg viewBox="0 0 500 200" preserveAspectRatio="none">
+                <path d="M0 170 C50 166 85 169 120 165 C160 150 170 174 210 166 C250 160 275 163 315 158 C360 145 390 156 430 166 C460 174 485 169 500 166" fill="rgba(83,149,203,.65)" stroke="#2f79bd" stroke-width="2"/>
+              </svg>
+            </div>
+          </div>
+          <div class="metric-card">
+            <h2 class="metric-title">存储使用</h2>
+            <div class="bar-chart" style="align-items:center;flex-direction:column;justify-content:center;gap:16px">
+              <div style="width:90%;height:34px;background:linear-gradient(90deg,#3b82bd 68%,#74efc7 0)"></div>
+              <div style="width:90%;height:34px;background:linear-gradient(90deg,#3b82bd 55%,#74efc7 0)"></div>
+            </div>
+          </div>
+          <div class="metric-card">
+            <h2 class="metric-title">带宽使用(Mbps)</h2>
+            <div class="spark">
+              <svg viewBox="0 0 500 200" preserveAspectRatio="none">
+                <path d="M0 188 L120 188 L150 188 L170 65 L180 188 L300 188 L330 170 L365 175 L385 160 L405 55 L420 188 L500 188" fill="rgba(47,121,189,.35)" stroke="#2f79bd" stroke-width="3"/>
+                <path d="M0 180 L120 180 L150 178 L170 175 L180 180 L300 180 L330 165 L365 174 L385 170 L405 160 L420 180 L500 178" fill="none" stroke="#72e7c4" stroke-width="3"/>
+              </svg>
+            </div>
+          </div>
+          <div class="metric-card">
+            <h2 class="metric-title">内存使用</h2>
+            <div class="spark">
+              <svg viewBox="0 0 500 200" preserveAspectRatio="none">
+                <path d="M0 148 L500 148 L500 200 L0 200 Z" fill="rgba(83,149,203,.7)" stroke="#2f79bd" stroke-width="2"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="deviceView" class="hidden">
+        <div class="page-title">设备列表</div>
+        <div class="toolbar">
+          <button class="btn" id="backFromDevices" type="button">返回</button>
+          <label>搜索 <input class="input search" id="deviceKeyword" placeholder="关键字"></label>
+          <button class="btn" id="clearSearch" type="button">清空</button>
+          <button class="btn blue" id="openAdd" type="button">添加设备</button>
+          <label>设备类型
+            <select class="select" id="typeFilter">
+              <option value="">全部</option>
+              <option value="gb28181">GB28181</option>
+              <option value="rtsp">RTSP</option>
+              <option value="rtmp">RTMP</option>
+              <option value="flv">FLV</option>
+              <option value="webrtc">WebRTC</option>
+            </select>
+          </label>
+          <label>在线状态
+            <select class="select" id="statusFilter">
+              <option value="">全部</option>
+              <option value="1">在线</option>
+              <option value="0">离线</option>
+            </select>
+          </label>
+        </div>
+        <div class="table-wrap" id="deviceTable"></div>
+        <div class="pager"><span id="deviceTotal">共 0 条</span><span>‹</span><b>1</b><span>›</span></div>
+      </section>
+
+      <section id="channelView" class="hidden">
+        <div class="page-title" id="channelTitle">通道列表</div>
+        <div class="toolbar">
+          <button class="btn" id="backToDevices" type="button">返回</button>
+          <label>搜索 <input class="input search" id="channelKeyword" placeholder="关键字"></label>
+          <label>通道类型
+            <select class="select"><option>全部</option></select>
+          </label>
+          <label>在线状态
+            <select class="select"><option>全部</option></select>
+          </label>
+        </div>
+        <div class="table-wrap" id="channelTable"></div>
+        <div class="pager"><span id="channelTotal">共 0 条</span><span>‹</span><b>1</b><span>›</span></div>
+      </section>
+
+      <section id="splitView" class="hidden">
+        <div class="page-title">分屏展示</div>
+        <div class="toolbar">
+          <button class="btn active-layout" data-split-layout="1" type="button">1画面</button>
+          <button class="btn" data-split-layout="4" type="button">4画面</button>
+          <button class="btn" data-split-layout="9" type="button">9画面</button>
+          <span>当前窗口：<b id="splitActiveLabel">1</b></span>
+          <button class="btn blue" id="splitRefresh" type="button">刷新通道</button>
+          <button class="btn red" id="splitStopAll" type="button">停止全部</button>
+        </div>
+        <div class="module-layout">
+          <div class="split-board layout-4" id="splitBoard"></div>
+          <aside class="side-panel">
+            <div class="side-head"><span>设备通道</span><span id="splitDeviceTotal">0 路</span></div>
+            <div class="side-list" id="splitDeviceList"></div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="mapView" class="hidden">
+        <div class="page-title">电子地图</div>
+        <div class="toolbar">
+          <label>搜索 <input class="input search" id="mapKeyword" placeholder="设备名称 / 编号"></label>
+          <label>在线状态
+            <select class="select" id="mapStatus">
+              <option value="">全部</option>
+              <option value="1">在线</option>
+              <option value="0">离线</option>
+            </select>
+          </label>
+          <button class="btn blue" id="mapLocateOnline" type="button">定位在线</button>
+          <button class="btn" id="mapClearFocus" type="button">清除定位</button>
+          <button class="btn" id="mapAutoLayout" type="button">自动布局</button>
+          <button class="btn" id="mapSave" type="button">保存点位</button>
+          <button class="btn red" id="mapReset" type="button">清空点位</button>
+        </div>
+        <div class="map-layout">
+          <div class="map-stage" id="mapStage"></div>
+          <aside class="side-panel">
+            <div class="side-head"><span>设备位置</span><span id="mapDeviceTotal">0 台</span></div>
+            <div class="table-wrap" id="mapTable"></div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="cloudView" class="hidden">
+        <div class="page-title">云端录像</div>
+        <div class="module-strip">
+          <div class="module-stat"><span>在线流</span><b id="cloudStreamCount">0</b></div>
+          <div class="module-stat"><span>录像计划</span><b id="cloudPlanCount">0</b></div>
+          <div class="module-stat"><span>存储状态</span><b id="cloudStorageState">Lite</b></div>
+          <div class="module-stat"><span>回放任务</span><b id="cloudPlaybackCount">0</b></div>
+        </div>
+        <div class="toolbar">
+          <label>搜索 <input class="input search" id="cloudKeyword" placeholder="流 ID / 设备"></label>
+          <label>流状态
+            <select class="select" id="cloudStatus">
+              <option value="">全部</option>
+              <option value="1">直播中</option>
+              <option value="0">未直播</option>
+            </select>
+          </label>
+          <button class="btn blue" id="cloudRefresh" type="button">刷新</button>
+          <button class="btn" id="cloudPlan" type="button">录像计划</button>
+        </div>
+        <div class="notice">VMS-lite 当前提供直播流地址、按需启动与停止；云端录像计划在轻量版中以本地配置状态展示。</div>
+        <div class="table-wrap" id="cloudTable"></div>
+        <div class="pager"><span id="cloudTotal">共 0 条</span><span>‹</span><b>1</b><span>›</span></div>
+      </section>
+
+      <section id="alarmView" class="hidden">
+        <div class="page-title">报警查询</div>
+        <div class="toolbar">
+          <label>搜索 <input class="input search" id="alarmKeyword" placeholder="设备 / 内容"></label>
+          <label>级别
+            <select class="select" id="alarmLevel">
+              <option value="">全部</option>
+              <option value="普通">普通</option>
+              <option value="重要">重要</option>
+              <option value="紧急">紧急</option>
+            </select>
+          </label>
+          <button class="btn blue" id="alarmSimulate" type="button">生成测试报警</button>
+          <button class="btn red" id="alarmClear" type="button">清空报警</button>
+        </div>
+        <div class="table-wrap" id="alarmTable"></div>
+        <div class="pager"><span id="alarmTotal">共 0 条</span><span>‹</span><b>1</b><span>›</span></div>
+      </section>
+
+      <section id="cascadeView" class="hidden">
+        <div class="page-title">国标级联</div>
+        <div class="module-strip">
+          <div class="module-stat"><span>注册状态</span><b id="cascadeState">未启用</b></div>
+          <div class="module-stat"><span>共享设备</span><b id="cascadeSharedCount">0</b></div>
+          <div class="module-stat"><span>在线共享</span><b id="cascadeOnlineShared">0</b></div>
+          <div class="module-stat"><span>最近结果</span><b id="cascadeLastResult">-</b></div>
+        </div>
+        <div class="form-panel">
+          <h3>上级平台配置</h3>
+          <div class="config-grid">
+            <label>启用级联</label><select class="select" id="cascadeEnabled"><option value="0">关闭</option><option value="1">开启</option></select>
+            <label>平台名称</label><input class="input" id="cascadeName" placeholder="上级平台">
+            <label>平台国标编号</label><input class="input wide-input" id="cascadeId" placeholder="34020000002000000002">
+            <label>平台域</label><input class="input" id="cascadeDomain" placeholder="3402000000">
+            <label>SIP 地址</label><input class="input" id="cascadeHost" placeholder="192.168.1.10">
+            <label>SIP 端口</label><input class="input" id="cascadePort" type="number" min="1" max="65535" placeholder="5060">
+            <label>认证用户</label><input class="input" id="cascadeUsername" placeholder="可选">
+            <label>认证密码</label><input class="input" id="cascadePassword" type="password" placeholder="可选">
+          </div>
+          <div class="modal-actions">
+            <button class="btn blue" id="cascadeSave" type="button">保存配置</button>
+            <button class="btn" id="cascadeTest" type="button">连通测试</button>
+            <button class="btn blue" id="cascadeStart" type="button">注册上级</button>
+            <button class="btn red" id="cascadeStop" type="button">注销级联</button>
+            <button class="btn" id="cascadePushCatalog" type="button">推送目录</button>
+            <a class="btn ghost" id="cascadeCatalogXml" href="/api/cascade/catalog.xml" target="_blank" rel="noreferrer">目录 XML</a>
+          </div>
+        </div>
+        <div class="toolbar">
+          <span>可共享设备</span><span id="cascadeDeviceTotal">0 台</span>
+          <button class="btn" id="cascadeSelectOnline" type="button">选择在线</button>
+          <button class="btn" id="cascadeSelectAll" type="button">全选</button>
+          <button class="btn ghost" id="cascadeClearSelection" type="button">清空选择</button>
+        </div>
+        <div class="table-wrap" id="cascadeTable"></div>
+      </section>
+
+      <section id="usersView" class="hidden">
+        <div class="page-title">用户管理</div>
+        <div class="form-panel">
+          <h3>新增用户</h3>
+          <div class="mini-form">
+            <input class="input" id="userName" maxlength="32" placeholder="用户名">
+            <select class="select" id="userRole"><option>操作员</option><option>访客</option><option>管理员</option></select>
+            <select class="select" id="userStatus"><option>启用</option><option>停用</option></select>
+            <button class="btn blue" id="userAdd" type="button">添加用户</button>
+          </div>
+        </div>
+        <div class="table-wrap" id="userTable"></div>
+      </section>
+
+      <section id="logsView" class="hidden">
+        <div class="page-title">操作日志</div>
+        <div class="toolbar">
+          <label>搜索 <input class="input search" id="logKeyword" placeholder="操作 / 内容"></label>
+          <label>级别
+            <select class="select" id="logLevel">
+              <option value="">全部</option>
+              <option value="INFO">INFO</option>
+              <option value="WARN">WARN</option>
+              <option value="ERROR">ERROR</option>
+            </select>
+          </label>
+          <button class="btn blue" id="logExport" type="button">导出</button>
+          <button class="btn red" id="logClear" type="button">清空</button>
+        </div>
+        <div class="table-wrap" id="logTable"></div>
+        <div class="pager"><span id="logTotal">共 0 条</span><span>‹</span><b>1</b><span>›</span></div>
+      </section>
+
+      <section id="configView" class="hidden">
+        <div class="page-title">基础配置</div>
+        <div class="form-panel">
+          <h3>服务配置</h3>
+          <div class="config-grid">
+            <label>平台名称</label><input class="input" id="cfgTitle" value="VMS-lite">
+            <label>默认协议</label><select class="select" id="cfgProtocol"><option>HLS</option><option>WEBRTC</option><option>FLV</option><option>RTSP</option><option>RTMP</option></select>
+            <label>SIP 服务编号</label><input class="input wide-input" id="cfgSipId">
+            <label>SIP 域</label><input class="input" id="cfgSipDomain">
+            <label>SIP 监听 IP</label><input class="input" id="cfgSipIp">
+            <label>SIP 端口</label><input class="input" id="cfgSipPort" type="number" min="1" max="65535">
+            <label>HLS 基地址</label><input class="input wide-input" id="cfgHlsBase">
+            <label>RTSP 基地址</label><input class="input wide-input" id="cfgRtspBase">
+            <label>RTMP 基地址</label><input class="input wide-input" id="cfgRtmpBase">
+            <label>WebRTC 基地址</label><input class="input wide-input" id="cfgWebrtcBase">
+            <label>FLV 基地址</label><input class="input wide-input" id="cfgFlvBase">
+            <label>心跳超时(秒)</label><input class="input" id="cfgKeepalive" type="number" min="10">
+            <label>最大设备数</label><input class="input" id="cfgMaxDevices" type="number" min="1">
+          </div>
+          <div class="modal-actions">
+            <button class="btn blue" id="configSave" type="button">保存</button>
+            <button class="btn ghost" id="configReset" type="button">恢复默认</button>
+          </div>
+        </div>
+        <div class="table-wrap" id="configRuntime"></div>
+      </section>
+
+      <section id="versionView" class="hidden">
+        <div class="page-title">版本信息</div>
+        <div class="module-strip">
+          <div class="module-stat"><span>产品</span><b>VMS-lite</b></div>
+          <div class="module-stat"><span>版本</span><b id="versionNo">1.0.0</b></div>
+          <div class="module-stat"><span>运行时长</span><b id="versionUptime">0s</b></div>
+          <div class="module-stat"><span>协议能力</span><b>GB/RTSP/RTMP/FLV/WebRTC</b></div>
+        </div>
+        <div class="module-layout">
+          <div class="table-wrap" id="versionTable"></div>
+          <aside class="side-panel">
+            <div class="side-head"><span>模块能力</span><span>Lite</span></div>
+            <div class="table-wrap" id="featureTable"></div>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="footer">Copyright © 2026 <a href="#">VMS-lite</a> All rights reserved.</footer>
+
+  <div class="modal-backdrop" id="addModal">
+    <section class="modal">
+      <div class="modal-head">添加设备<button class="modal-close" data-close="addModal" type="button">×</button></div>
+      <form id="deviceForm">
+        <div class="form-grid">
+          <label>设备编号</label><input class="input wide-input" id="deviceId" maxlength="64" placeholder="34020000001320000001" required>
+          <label>名称</label><input class="input" id="deviceName" maxlength="64" placeholder="Camera 01">
+          <label>协议</label><select class="select" id="deviceProtocol"><option value="gb28181">GB28181</option><option value="rtsp">RTSP</option><option value="rtmp">RTMP</option><option value="flv">HTTP-FLV</option><option value="webrtc">WebRTC/WHEP</option></select>
+          <label id="rtspUrlText" class="hidden">接入 URL</label><input class="input wide-input hidden" id="deviceRtspUrl" maxlength="256" placeholder="rtsp://user:password@192.168.1.64:554/stream1">
+          <label>设备 IP</label><input class="input" id="deviceIp" inputmode="decimal" placeholder="192.168.1.64" required>
+          <label>端口</label><input class="input" id="devicePort" type="number" min="1" max="65535" value="5060" required>
+        </div>
+        <div class="modal-actions">
+          <button class="btn ghost" data-close="addModal" type="button">取消</button>
+          <button class="btn blue" type="submit">保存</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="detailModal">
+    <section class="modal">
+      <div class="modal-head">设备详情<button class="modal-close" data-close="detailModal" type="button">×</button></div>
+      <dl class="detail-grid" id="deviceDetail"></dl>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="playerModal">
+    <section class="modal player-modal">
+      <div class="modal-head"><span id="playerTitle">实况预览</span><button class="modal-close" data-close="playerModal" type="button">×</button></div>
+      <div class="player-body">
+        <div id="protocolPanel" class="protocol-panel hidden">
+          <div>
+            <h3 id="protocolPanelTitle">输出地址</h3>
+            <p id="protocolPanelMessage">请打开地址预览</p>
+            <code id="protocolPanelUrl">-</code>
+          </div>
+        </div>
+        <video id="player" controls muted playsinline autoplay></video>
+        <iframe id="webrtcFrame" class="webrtc-frame hidden" title="WebRTC preview"></iframe>
+        <aside>
+          <div class="ptz">
+            <span></span><button type="button">⌃</button><span></span>
+            <button type="button">‹</button><button class="mic" type="button">●</button><button type="button">›</button>
+            <span></span><button type="button">⌄</button><span></span>
+            <button type="button">+</button><span></span><button type="button">−</button>
+          </div>
+          <div class="stream-info">
+            <h3>流信息</h3>
+            <div class="info-row"><span>分辨率:</span><b>--</b><span>帧率:</span><b>--</b></div>
+            <div class="info-row"><span>码率:</span><b>--</b><span>丢包率:</span><b>--</b></div>
+            <div class="info-row"><span>视频编码:</span><b>--</b><span>音频编码:</span><b>--</b></div>
+            <div class="info-row"><span>传输模式:</span><b id="playerTransport">--</b><span>持续时长:</span><b>几秒</b></div>
+          </div>
+        </aside>
+      </div>
+      <div class="player-foot">
+        <div class="tabs">
+          <button class="tab active" data-preview-protocol="hls" type="button">HLS</button>
+          <button class="tab" data-preview-protocol="flv" type="button">FLV</button>
+          <button class="tab" data-preview-protocol="webrtc" type="button">WEBRTC</button>
+          <button class="tab" data-preview-protocol="rtmp" type="button">RTMP</button>
+        </div>
+        <div>
+          <a id="previewLink" class="btn" href="#" target="_blank" rel="noreferrer">打开地址</a>
+          <button class="btn ghost" data-close="playerModal" type="button">关闭</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const defaultConfig = {
+      title: 'VMS-lite',
+      defaultProtocol: 'HLS',
+      sipServerId: '34020000002000000001',
+      sipDomain: '3402000000',
+      sipIp: '0.0.0.0',
+      sipPort: '5060',
+      hlsBase: 'http://127.0.0.1:8888',
+      rtspBase: 'rtsp://127.0.0.1:8554',
+      rtmpBase: 'rtmp://127.0.0.1:1935',
+      webrtcBase: 'http://127.0.0.1:8889',
+      flvBase: '/flv',
+      keepalive: '180',
+      maxDevices: '20'
+    };
+    const defaultCascade = {
+      enabled: '0',
+      running: 0,
+      status: 'disabled',
+      name: '',
+      platformId: '',
+      domain: '3402000000',
+      host: '',
+      port: '5060',
+      username: '',
+      password: '',
+      sharedDevices: [],
+      sharedCount: 0,
+      onlineSharedCount: 0,
+      lastRegisterTime: 0,
+      lastCatalogTime: 0,
+      lastTestTime: 0,
+      lastResult: ''
+    };
+    const defaultUsers = [
+      { username: 'admin', role: '管理员', status: '启用', lastLogin: '本机控制台' },
+      { username: 'guest', role: '访客', status: '启用', lastLogin: '当前会话' }
+    ];
+    const $ = id => document.getElementById(id);
+    const toast = $('toast');
+    const player = $('player');
+    const webrtcFrame = $('webrtcFrame');
+    const previewLink = $('previewLink');
+    const protocolPanel = $('protocolPanel');
+    const protocolPanelTitle = $('protocolPanelTitle');
+    const protocolPanelMessage = $('protocolPanelMessage');
+    const protocolPanelUrl = $('protocolPanelUrl');
+    let hlsInstance = null;
+    let flvInstance = null;
+    let webrtcSession = null;
+    let currentPreview = null;
+    let mapDrag = null;
+    let mapSuppressClick = false;
+
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : structuredClone(fallback);
+      } catch (err) {
+        return Array.isArray(fallback) ? [...fallback] : { ...fallback };
+      }
+    }
+    function saveJson(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch (err) {}
+    }
+
+    const state = {
+      devices: [],
+      streams: [],
+      selectedDevice: null,
+      currentView: 'overview',
+      status: {},
+      splitLayout: 4,
+      activeSplitCell: 0,
+      splitCells: Array.from({ length: 9 }, () => null),
+      splitHls: {},
+      mapFocus: '',
+      mapPositions: loadJson('vmsLiteMapPositions', {}),
+      config: loadJson('vmsLiteConfig', defaultConfig),
+      cascade: loadJson('vmsLiteCascade', defaultCascade),
+      users: loadJson('vmsLiteUsers', defaultUsers),
+      logs: loadJson('vmsLiteLogs', []),
+      alarms: loadJson('vmsLiteAlarms', [])
+    };
+
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+    const attr = value => esc(value).replace(/`/g, '&#96;');
+    const fmtTime = value => value ? new Date(value * 1000).toLocaleString() : '-';
+    const fmtDateTime = value => value ? new Date(value).toLocaleString() : '-';
+    const show = msg => { toast.textContent = msg || ''; };
+    const protocolOf = device => (device?.protocol || 'gb28181').toLowerCase();
+    const streamForDevice = id => state.streams.find(stream => stream.deviceId === id);
+    const isStreaming = id => Boolean(streamForDevice(id));
+    const canPlayDevice = device => isUrlDevice(device) ? Boolean(sourceUrlOf(device)) : Boolean(device?.status);
+    const compact = value => {
+      const text = String(value || '-');
+      return text.length > 36 ? text.slice(0, 18) + '...' + text.slice(-12) : text;
+    };
+    const browserMediaUrl = value => {
+      if (!value) return value;
+      try {
+        const url = new URL(value, window.location.href);
+        const localHosts = ['127.0.0.1', 'localhost', '0.0.0.0'];
+        if (localHosts.includes(url.hostname) && !localHosts.includes(window.location.hostname)) {
+          url.hostname = window.location.hostname;
+        }
+        return url.href;
+      } catch (err) {
+        return value;
+      }
+    };
+    const outputUrls = stream => ({
+      hls: browserMediaUrl(stream?.hlsUrl || ''),
+      flv: browserMediaUrl(stream?.flvUrl || ''),
+      webrtc: browserMediaUrl(stream?.webrtcUrl || ''),
+      rtmp: browserMediaUrl(stream?.rtmpUrl || ''),
+      rtsp: browserMediaUrl(stream?.rtspUrl || '')
+    });
+    function hideProtocolPanel() {
+      protocolPanel.classList.add('hidden');
+      protocolPanelTitle.textContent = '输出地址';
+      protocolPanelMessage.textContent = '';
+      protocolPanelUrl.textContent = '-';
+    }
+    function showProtocolPanel(title, message, url) {
+      protocolPanelTitle.textContent = title;
+      protocolPanelMessage.textContent = message;
+      protocolPanelUrl.textContent = url || '-';
+      protocolPanel.classList.remove('hidden');
+      player.classList.add('hidden');
+      webrtcFrame.classList.add('hidden');
+    }
+    const sourceUrlOf = device => device?.sourceUrl || device?.rtspUrl || '';
+    const isUrlDevice = device => ['rtsp', 'rtmp', 'flv', 'webrtc'].includes(protocolOf(device));
+    const formatDuration = seconds => {
+      seconds = Math.max(0, Number(seconds) || 0);
+      const h = Math.floor(seconds / 3600);
+      const m = Math.floor((seconds % 3600) / 60);
+      const s = Math.floor(seconds % 60);
+      return h ? `${h}h ${m}m` : m ? `${m}m ${s}s` : `${s}s`;
+    };
+
+    function addLog(level, action, detail) {
+      state.logs.unshift({ time: Date.now(), level, action, detail });
+      state.logs = state.logs.slice(0, 300);
+      saveJson('vmsLiteLogs', state.logs);
+      if (state.currentView === 'logs') renderLogs();
+    }
+
+    function addAlarm(level, deviceId, content) {
+      state.alarms.unshift({
+        time: Date.now(),
+        level,
+        deviceId: deviceId || '-',
+        content,
+        status: '未确认'
+      });
+      state.alarms = state.alarms.slice(0, 200);
+      saveJson('vmsLiteAlarms', state.alarms);
+      if (state.currentView === 'alarm') renderAlarms();
+    }
+
+    async function api(path, options) {
+      const res = await fetch(path, options);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || res.statusText);
+      return data;
+    }
+
+    function openModal(id) { $(id).classList.add('show'); }
+    function closeModal(id) {
+      $(id).classList.remove('show');
+      if (id === 'playerModal') {
+        if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
+        if (flvInstance) { flvInstance.destroy(); flvInstance = null; }
+        closeWebrtcSession();
+        player.removeAttribute('src');
+        player.srcObject = null;
+        player.load();
+        webrtcFrame.src = 'about:blank';
+        webrtcFrame.classList.add('hidden');
+        player.classList.remove('hidden');
+        hideProtocolPanel();
+        currentPreview = null;
+      }
+    }
+
+    function setView(view) {
+      state.currentView = view;
+      const views = {
+        overview: 'overviewView',
+        devices: 'deviceView',
+        channels: 'channelView',
+        split: 'splitView',
+        map: 'mapView',
+        cloud: 'cloudView',
+        alarm: 'alarmView',
+        cascade: 'cascadeView',
+        users: 'usersView',
+        logs: 'logsView',
+        config: 'configView',
+        version: 'versionView'
+      };
+      for (const id of Object.values(views)) $(id).classList.add('hidden');
+      const activeView = view === 'channels' ? 'devices' : view;
+      document.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('active', item.dataset.view === activeView));
+      $(views[view] || 'overviewView').classList.remove('hidden');
+      renderCurrentModule(true);
+    }
+
+    function loadScript(src, globalName) {
+      return new Promise((resolve, reject) => {
+        if (globalName && window[globalName]) { resolve(); return; }
+        const existing = document.querySelector(`script[src="${src}"]`);
+        if (existing) {
+          if (!globalName || window[globalName]) { resolve(); return; }
+          existing.addEventListener('load', resolve, { once: true });
+          existing.addEventListener('error', reject, { once: true });
+          return;
+        }
+        const script = document.createElement('script');
+        script.src = src;
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.appendChild(script);
+      });
+    }
+
+    function toWhepUrl(value) {
+      if (!value) return '';
+      try {
+        const url = new URL(value, window.location.href);
+        const normalized = url.pathname.replace(/\/+$/, '');
+        if (!normalized.endsWith('/whep')) {
+          url.pathname = normalized + '/whep';
+        }
+        return url.href;
+      } catch (err) {
+        return value.endsWith('/whep') ? value : value.replace(/\/+$/, '') + '/whep';
+      }
+    }
+
+    function waitIceGatheringComplete(pc) {
+      if (pc.iceGatheringState === 'complete') return Promise.resolve();
+      return new Promise(resolve => {
+        const timer = window.setTimeout(resolve, 1800);
+        pc.addEventListener('icegatheringstatechange', () => {
+          if (pc.iceGatheringState === 'complete') {
+            window.clearTimeout(timer);
+            resolve();
+          }
+        });
+      });
+    }
+
+    function closeWebrtcSession() {
+      if (!webrtcSession) return;
+      const session = webrtcSession;
+      webrtcSession = null;
+      if (session.resourceUrl) {
+        fetch(session.resourceUrl, { method: 'DELETE' }).catch(() => {});
+      }
+      if (session.pc) {
+        session.pc.getSenders().forEach(sender => sender.track?.stop());
+        session.pc.getReceivers().forEach(receiver => receiver.track?.stop());
+        session.pc.close();
+      }
+      if (player.srcObject) {
+        player.srcObject.getTracks().forEach(track => track.stop());
+        player.srcObject = null;
+      }
+    }
+
+    async function startWebrtcPlayer(pageUrl) {
+      if (!window.RTCPeerConnection) {
+        throw new Error('当前浏览器不支持 WebRTC');
+      }
+      closeWebrtcSession();
+      const whepUrl = toWhepUrl(pageUrl);
+      const pc = new RTCPeerConnection();
+      webrtcSession = { pc, resourceUrl: '' };
+
+      pc.addTransceiver('video', { direction: 'recvonly' });
+      pc.addTransceiver('audio', { direction: 'recvonly' });
+      pc.ontrack = event => {
+        const stream = event.streams?.[0] || new MediaStream([event.track]);
+        if (player.srcObject !== stream) {
+          player.srcObject = stream;
+          player.play().catch(() => {});
+        }
+      };
+      pc.onconnectionstatechange = () => {
+        if (['failed', 'disconnected', 'closed'].includes(pc.connectionState)) {
+          show(`WebRTC ${pc.connectionState}`);
+        }
+      };
+
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await waitIceGatheringComplete(pc);
+
+      const response = await fetch(whepUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/sdp',
+          'Accept': 'application/sdp'
+        },
+        body: pc.localDescription.sdp
+      });
+      if (!response.ok) {
+        throw new Error(`WHEP ${response.status} ${response.statusText}`);
+      }
+
+      const location = response.headers.get('Location');
+      if (webrtcSession && location) {
+        webrtcSession.resourceUrl = new URL(location, whepUrl).href;
+      }
+      const answer = await response.text();
+      await pc.setRemoteDescription({ type: 'answer', sdp: answer });
+      show('WebRTC 播放中');
+    }
+
+    async function selectPreviewProtocol(protocol) {
+      if (!currentPreview) return;
+      const urls = currentPreview.urls;
+      const selected = urls[protocol] || '';
+      document.querySelectorAll('[data-preview-protocol]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.previewProtocol === protocol);
+      });
+      previewLink.href = selected || '#';
+      $('playerTransport').textContent = protocol.toUpperCase();
+      if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
+      if (flvInstance) { flvInstance.destroy(); flvInstance = null; }
+      closeWebrtcSession();
+      player.removeAttribute('src');
+      player.srcObject = null;
+      player.load();
+      webrtcFrame.src = 'about:blank';
+      webrtcFrame.classList.add('hidden');
+      player.classList.remove('hidden');
+      hideProtocolPanel();
+
+      if (protocol === 'rtmp') {
+        showProtocolPanel('RTMP 输出地址', selected ? '浏览器不直接内嵌播放 RTMP，请用 VLC、ffplay 或 OBS 打开。' : '当前流没有 RTMP 输出地址。', selected);
+        show(selected ? 'RTMP 地址已就绪，可点击打开地址' : 'RTMP 地址不可用');
+        return;
+      }
+
+      if (protocol === 'webrtc' && selected) {
+        try {
+          await startWebrtcPlayer(selected);
+        } catch (err) {
+          showProtocolPanel('WebRTC 输出地址', `WebRTC 播放失败：${err.message}。可打开 MediaMTX 播放页或检查 8889/ICE 配置。`, selected);
+          show('WebRTC播放失败，可打开地址预览');
+        }
+        return;
+      }
+
+      if (protocol === 'flv' && selected) {
+        try {
+          await loadScript('https://cdn.jsdelivr.net/npm/flv.js@latest', 'flvjs');
+          if (window.flvjs && window.flvjs.isSupported()) {
+            flvInstance = window.flvjs.createPlayer(
+              { type: 'flv', url: selected, isLive: true },
+              {
+                enableWorker: true,
+                enableStashBuffer: true,
+                stashInitialSize: 393216,
+                lazyLoad: false,
+                autoCleanupSourceBuffer: true,
+                autoCleanupMaxBackwardDuration: 30,
+                autoCleanupMinBackwardDuration: 10
+              }
+            );
+            flvInstance.on(window.flvjs.Events.ERROR, () => {
+              showProtocolPanel('FLV 输出地址', 'FLV 播放中断，可刷新或用支持 HTTP-FLV 的播放器打开。', selected);
+              show('FLV 播放中断，可打开地址预览');
+            });
+            flvInstance.attachMediaElement(player);
+            flvInstance.load();
+            await player.play().catch(() => {});
+            return;
+          }
+          showProtocolPanel('FLV 输出地址', '当前浏览器不支持 flv.js 内嵌播放，可打开地址预览。', selected);
+          show('当前浏览器不支持 FLV 内嵌播放');
+          return;
+        } catch (err) {
+          showProtocolPanel('FLV 输出地址', 'FLV 播放器加载失败，可打开地址预览。', selected);
+          show('FLV播放器加载失败，可打开地址预览');
+          return;
+        }
+      }
+
+      if (protocol !== 'hls') {
+        show(selected ? `${protocol.toUpperCase()} 地址已切换，可点击打开地址` : `${protocol.toUpperCase()} 地址不可用`);
+        return;
+      }
+
+      if (!selected) return;
+      if (player.canPlayType('application/vnd.apple.mpegurl')) {
+        player.src = selected;
+        await player.play().catch(() => {});
+        return;
+      }
+      try {
+        await loadScript('https://cdn.jsdelivr.net/npm/hls.js@latest', 'Hls');
+        if (window.Hls && window.Hls.isSupported()) {
+          hlsInstance = new window.Hls({
+            lowLatencyMode: true,
+            liveSyncDurationCount: 3,
+            maxLiveSyncPlaybackRate: 1.5,
+            enableWorker: true
+          });
+          hlsInstance.loadSource(selected);
+          hlsInstance.attachMedia(player);
+          hlsInstance.on(window.Hls.Events.MANIFEST_PARSED, () => player.play().catch(() => {}));
+        }
+      } catch (err) {
+        showProtocolPanel('HLS 输出地址', 'HLS 播放器加载失败，可打开地址预览。', selected);
+        show('HLS播放器加载失败，可打开地址预览');
+      }
+    }
+
+    async function preview(streamOrUrl, device, preferredProtocol = 'hls') {
+      const urls = typeof streamOrUrl === 'string'
+        ? { hls: browserMediaUrl(streamOrUrl), flv: '', webrtc: '', rtmp: '' }
+        : outputUrls(streamOrUrl);
+      const selectedProtocol = urls[preferredProtocol]
+        ? preferredProtocol
+        : urls.hls ? 'hls' : urls.webrtc ? 'webrtc' : urls.flv ? 'flv' : urls.rtmp ? 'rtmp' : preferredProtocol;
+      const playableUrl = urls[selectedProtocol] || '';
+      $('playerTitle').textContent = device?.name || device?.deviceId || '实况预览';
+      $('playerTransport').textContent = selectedProtocol.toUpperCase();
+      previewLink.href = playableUrl;
+      openModal('playerModal');
+      currentPreview = { urls, device };
+      await selectPreviewProtocol(selectedProtocol);
+    }
+
+    async function refresh() {
+      try {
+        const [status, devices, streams] = await Promise.all([
+          api('/api/status'), api('/api/devices'), api('/api/streams')
+        ]);
+        state.status = status;
+        state.devices = devices.devices || [];
+        state.streams = streams.streams || [];
+        renderOverview(status);
+        renderDevices();
+        if (state.selectedDevice) {
+          const fresh = state.devices.find(d => d.deviceId === state.selectedDevice.deviceId);
+          if (fresh) renderChannels(fresh);
+        }
+        renderCurrentModule(false);
+        $('rxRate').textContent = (Math.random() * .2 + .05).toFixed(3) + ' Mbps';
+        $('txRate').textContent = (Math.random() * .2 + .05).toFixed(3) + ' Mbps';
+      } catch (err) { show(err.message); }
+    }
+
+    function renderCurrentModule(full) {
+      if (state.currentView === 'overview') renderOverview(state.status);
+      if (state.currentView === 'split') full ? renderSplit() : renderSplitList();
+      if (state.currentView === 'map') renderMap();
+      if (state.currentView === 'cloud') renderCloud();
+      if (state.currentView === 'alarm') renderAlarms();
+      if (state.currentView === 'cascade') {
+        if (full) fillCascadeForm();
+        renderCascade();
+      }
+      if (state.currentView === 'users') renderUsers();
+      if (state.currentView === 'logs') renderLogs();
+      if (state.currentView === 'config') {
+        if (full) fillConfigForm();
+        renderConfigRuntime();
+      }
+      if (state.currentView === 'version') renderVersion();
+    }
+
+    function renderOverview(status) {
+      const total = status.devices || 0;
+      const online = status.online || 0;
+      const streams = status.streams || 0;
+      const devicePct = total ? Math.round(online * 100 / total) : 0;
+      const streamPct = total ? Math.round(streams * 100 / Math.max(total, 1)) : 0;
+      $('onlineDevices').textContent = online;
+      $('totalDevices').textContent = total;
+      $('activeStreams').textContent = streams;
+      $('totalChannels').textContent = total;
+      $('devicePct').textContent = devicePct + '%';
+      $('streamPct').textContent = streamPct + '%';
+      $('deviceRing').style.setProperty('--p', devicePct + '%');
+      $('streamRing').style.setProperty('--p', streamPct + '%');
+      $('liveCount').textContent = streams;
+      $('playCount').textContent = streams;
+      $('liveBar').style.height = Math.max(12, streams * 42) + 'px';
+      $('playBar').style.height = Math.max(12, streams * 38) + 'px';
+      $('recordBar').style.height = '12px';
+    }
+
+    function filteredDevices() {
+      const keyword = $('deviceKeyword').value.trim().toLowerCase();
+      const type = $('typeFilter').value;
+      const status = $('statusFilter').value;
+      return state.devices.filter(d => {
+        const hay = `${d.deviceId} ${d.name || ''} ${d.ip || ''} ${sourceUrlOf(d)}`.toLowerCase();
+        if (keyword && !hay.includes(keyword)) return false;
+        if (type && (d.protocol || 'gb28181') !== type) return false;
+        if (status !== '' && String(d.status ? 1 : 0) !== status) return false;
+        return true;
+      });
+    }
+
+    function renderDevices() {
+      const devices = filteredDevices();
+      $('deviceTotal').textContent = `共 ${devices.length} 条`;
+      if (!devices.length) { $('deviceTable').innerHTML = '<div class="empty">暂无设备</div>'; return; }
+      const rows = devices.map(d => `
+        <tr>
+          <td title="${attr(d.deviceId)}">${esc(d.deviceId)}</td>
+          <td><span class="name-link" data-action="channels" data-id="${attr(d.deviceId)}">${esc(d.name || d.deviceId)}</span></td>
+          <td>${esc((d.protocol || 'gb28181').toUpperCase())}</td>
+          <td>${d.status ? '<span class="online">在线 ▥</span>' : '<span class="offline">离线 ▥</span>'}</td>
+          <td title="${attr(d.ip || '-')}">${esc(d.ip || '-')}</td>
+          <td>${isStreaming(d.deviceId) ? '<span class="online">直播中</span>' : '<span class="offline">未直播</span>'}</td>
+          <td>${fmtTime(d.lastKeepalive)}</td>
+          <td>${fmtTime(d.registerTime)}</td>
+          <td><div class="actions">
+            <button class="btn blue" data-action="channels" data-id="${attr(d.deviceId)}">查看通道</button>
+            <button class="btn" data-action="play" data-id="${attr(d.deviceId)}" ${canPlayDevice(d) ? '' : 'disabled'}>播放</button>
+            <button class="btn" data-action="stop" data-id="${attr(d.deviceId)}" ${isStreaming(d.deviceId) ? '' : 'disabled'}>停止</button>
+            <button class="btn orange" data-action="detail" data-id="${attr(d.deviceId)}">详情</button>
+            <button class="btn red" data-action="delete" data-id="${attr(d.deviceId)}">删除</button>
+          </div></td>
+        </tr>`).join('');
+      $('deviceTable').innerHTML = `<table><thead><tr><th>设备国标编号</th><th>名称</th><th>设备类型</th><th>在线状态</th><th>出口 IP</th><th>直播状态</th><th>最近心跳</th><th>最近注册</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+
+    function renderChannels(device) {
+      state.selectedDevice = device;
+      $('channelTitle').textContent = `通道列表(${device.deviceId})`;
+      const protocol = protocolOf(device);
+      const channelId = isUrlDevice(device) ? `${device.deviceId}_${protocol}` : device.deviceId;
+      const keyword = $('channelKeyword').value.trim().toLowerCase();
+      if (keyword && !`${channelId} ${device.name || ''}`.toLowerCase().includes(keyword)) {
+        $('channelTotal').textContent = '共 0 条';
+        $('channelTable').innerHTML = '<div class="empty">暂无通道</div>';
+        return;
+      }
+      $('channelTotal').textContent = '共 1 条';
+      $('channelTable').innerHTML = `<table><thead><tr><th>通道号</th><th>通道国标编号</th><th>通道名称</th><th>快照</th><th>在线状态</th><th>开启音频</th><th>按需直播</th><th>云端录像</th><th>在线人数</th><th>厂家</th><th>云台类型</th><th>操作</th></tr></thead><tbody>
+        <tr>
+          <td>1</td><td>${esc(channelId)}</td><td><span class="name-link">${esc(device.name || channelId)}</span></td>
+          <td>--</td><td>${device.status ? '<span class="online">在线 ▥</span>' : '<span class="offline">离线 ▥</span>'}</td>
+          <td>○</td><td>●</td><td>○</td><td>0</td><td>${esc(protocol.toUpperCase())}</td><td>球机⌄</td>
+          <td><div class="actions"><button class="btn" data-action="play" data-id="${attr(device.deviceId)}" ${canPlayDevice(device) ? '' : 'disabled'}>播放</button><button class="btn" data-action="stop" data-id="${attr(device.deviceId)}" ${isStreaming(device.deviceId) ? '' : 'disabled'}>停止</button><button class="btn blue" data-action="record" data-id="${attr(device.deviceId)}">设备录像</button></div></td>
+        </tr></tbody></table>`;
+    }
+
+    async function playDevice(id, options = {}) {
+      try {
+        const device = state.devices.find(d => d.deviceId === id) || await api(`/api/devices/${encodeURIComponent(id)}`);
+        show('正在启动实况...');
+        addLog('INFO', '播放请求', `${id} ${protocolOf(device).toUpperCase()}`);
+        const data = await api(`/api/devices/${encodeURIComponent(id)}/play`, { method: 'POST' });
+        const urls = outputUrls(data);
+        const hlsUrl = urls.hls;
+        show(hlsUrl || urls.webrtc || data.rtspUrl || '已发送播放请求');
+        addLog('INFO', '播放成功', `${id} ${data.streamId || ''}`);
+        if (options.cellIndex !== undefined && options.cellIndex !== null && hlsUrl) {
+          state.splitCells[options.cellIndex] = {
+            deviceId: id,
+            name: device?.name || id,
+            streamId: data.streamId || '',
+            hlsUrl,
+            rtspUrl: urls.rtsp,
+            rtmpUrl: urls.rtmp,
+            webrtcUrl: urls.webrtc,
+            flvUrl: urls.flv
+          };
+          renderSplitBoard();
+        } else if ((hlsUrl || urls.webrtc || urls.flv || urls.rtmp) && options.previewModal !== false) {
+          await preview(data, device, (state.config.defaultProtocol || 'HLS').toLowerCase());
+        }
+        await refresh();
+        return data;
+      } catch (err) { show(err.message); }
+    }
+
+    async function stopDevice(id) {
+      try {
+        await api(`/api/devices/${encodeURIComponent(id)}/stop`, { method: 'POST' });
+        show('已停止');
+        addLog('INFO', '停止直播', id);
+        state.splitCells = state.splitCells.map(cell => cell?.deviceId === id ? null : cell);
+        renderSplitBoard();
+        await refresh();
+      } catch (err) { show(err.message); }
+    }
+
+    async function showDetail(id) {
+      try {
+        const d = await api(`/api/devices/${encodeURIComponent(id)}`);
+        $('deviceDetail').innerHTML = `
+          <dt>设备编号</dt><dd>${esc(d.deviceId)}</dd>
+          <dt>名称</dt><dd>${esc(d.name || '-')}</dd>
+          <dt>协议</dt><dd>${esc((d.protocol || 'gb28181').toUpperCase())}</dd>
+          <dt>状态</dt><dd>${d.status ? '<span class="online">在线</span>' : '<span class="offline">离线</span>'}</dd>
+          <dt>IP</dt><dd>${esc(d.ip || '-')}</dd>
+          <dt>端口</dt><dd>${d.port || '-'}</dd>
+          <dt>接入 URL</dt><dd>${esc(sourceUrlOf(d) || '-')}</dd>
+          <dt>注册时间</dt><dd>${fmtTime(d.registerTime)}</dd>
+          <dt>最后心跳</dt><dd>${fmtTime(d.lastKeepalive)}</dd>`;
+        openModal('detailModal');
+        addLog('INFO', '查看详情', id);
+      } catch (err) { show(err.message); }
+    }
+
+    async function deleteDevice(id) {
+      if (!confirm(`删除设备 ${id}？`)) return;
+      try {
+        await api(`/api/devices/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        show('设备已删除');
+        addLog('WARN', '删除设备', id);
+        closeModal('detailModal');
+        state.splitCells = state.splitCells.map(cell => cell?.deviceId === id ? null : cell);
+        delete state.mapPositions[id];
+        saveMapPositions();
+        if (state.selectedDevice?.deviceId === id) {
+          state.selectedDevice = null;
+          setView('devices');
+        }
+        refresh();
+      } catch (err) { show(err.message); }
+    }
+
+    function syncProtocolFields() {
+      const protocol = $('deviceProtocol').value;
+      const placeholders = {
+        rtsp: 'rtsp://user:password@192.168.1.64:554/stream1',
+        rtmp: 'rtmp://192.168.1.64:1935/live/stream',
+        flv: 'http://192.168.1.64/live/stream.flv',
+        webrtc: 'http://192.168.1.64:8889/stream/whep'
+      };
+      const defaultPorts = { gb28181: 5060, rtsp: 554, rtmp: 1935, flv: 80, webrtc: 8889 };
+      const needsUrl = protocol !== 'gb28181';
+      $('rtspUrlText').classList.toggle('hidden', !needsUrl);
+      $('deviceRtspUrl').classList.toggle('hidden', !needsUrl);
+      $('deviceRtspUrl').required = needsUrl;
+      $('deviceRtspUrl').placeholder = placeholders[protocol] || '';
+      $('deviceIp').required = !needsUrl;
+      $('deviceIp').placeholder = needsUrl ? '可选，默认从 URL 解析' : '192.168.1.64';
+      $('devicePort').value = defaultPorts[protocol] || 5060;
+    }
+
+    function destroySplitVideo(index) {
+      if (state.splitHls[index]) {
+        state.splitHls[index].destroy();
+        delete state.splitHls[index];
+      }
+      const video = $(`splitVideo${index}`);
+      if (video) {
+        video.removeAttribute('src');
+        video.load();
+      }
+    }
+
+    function destroyAllSplitVideos() {
+      for (let i = 0; i < 9; ++i) destroySplitVideo(i);
+    }
+
+    async function attachSplitVideo(index, hlsUrl) {
+      hlsUrl = browserMediaUrl(hlsUrl);
+      const video = $(`splitVideo${index}`);
+      if (!video || !hlsUrl) return;
+      destroySplitVideo(index);
+      if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        video.src = hlsUrl;
+        await video.play().catch(() => {});
+        return;
+      }
+      try {
+        await loadScript('https://cdn.jsdelivr.net/npm/hls.js@latest', 'Hls');
+        if (window.Hls && window.Hls.isSupported()) {
+          const hls = new window.Hls({ lowLatencyMode: true });
+          state.splitHls[index] = hls;
+          hls.loadSource(hlsUrl);
+          hls.attachMedia(video);
+          hls.on(window.Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
+        }
+      } catch (err) {
+        show('分屏播放器加载失败，可使用实况预览打开');
+      }
+    }
+
+    function updateActiveSplitCell() {
+      $('splitActiveLabel').textContent = state.activeSplitCell + 1;
+      document.querySelectorAll('.split-cell').forEach(cell => {
+        cell.classList.toggle('active', Number(cell.dataset.cell) === state.activeSplitCell);
+      });
+    }
+
+    function renderSplitBoard() {
+      destroyAllSplitVideos();
+      const count = state.splitLayout;
+      $('splitBoard').className = `split-board layout-${count}`;
+      const cells = [];
+      for (let i = 0; i < count; ++i) {
+        const cell = state.splitCells[i];
+        cells.push(`<div class="split-cell" data-cell="${i}">
+          <div class="cell-head">
+            <div class="cell-title"><strong>窗口 ${i + 1}</strong><small>${esc(cell?.name || '未选择通道')}</small></div>
+            <div class="cell-actions">${cell ? `<button class="btn" data-cell-open="${i}" type="button">预览</button><button class="btn red" data-cell-stop="${i}" type="button">停止</button>` : ''}</div>
+          </div>
+          <div class="cell-body">${cell?.hlsUrl ? `<video id="splitVideo${i}" muted playsinline autoplay controls></video>` : '<span>从右侧选择设备开始播放</span>'}</div>
+        </div>`);
+      }
+      $('splitBoard').innerHTML = cells.join('');
+      updateActiveSplitCell();
+      document.querySelectorAll('[data-split-layout]').forEach(btn => btn.classList.toggle('active-layout', Number(btn.dataset.splitLayout) === count));
+      for (let i = 0; i < count; ++i) {
+        if (state.splitCells[i]?.hlsUrl) attachSplitVideo(i, state.splitCells[i].hlsUrl);
+      }
+    }
+
+    function renderSplitList() {
+      $('splitDeviceTotal').textContent = `${state.devices.length} 路`;
+      if (!state.devices.length) {
+        $('splitDeviceList').innerHTML = '<div class="empty">暂无设备</div>';
+        return;
+      }
+      $('splitDeviceList').innerHTML = state.devices.map(device => `
+        <div class="side-item" data-split-device="${attr(device.deviceId)}">
+          <div><strong>${esc(device.name || device.deviceId)}</strong><small>${esc(device.deviceId)} · ${esc(protocolOf(device).toUpperCase())}</small></div>
+          <span class="status-pill ${canPlayDevice(device) ? 'ok' : ''}">${canPlayDevice(device) ? '可播' : '离线'}</span>
+        </div>`).join('');
+    }
+
+    function renderSplit() {
+      renderSplitBoard();
+      renderSplitList();
+    }
+
+    function filteredMapDevices() {
+      const keyword = $('mapKeyword').value.trim().toLowerCase();
+      const status = $('mapStatus').value;
+      return state.devices.filter(device => {
+        const hay = `${device.deviceId} ${device.name || ''} ${device.ip || ''}`.toLowerCase();
+        if (keyword && !hay.includes(keyword)) return false;
+        if (status !== '' && String(device.status ? 1 : 0) !== status) return false;
+        return true;
+      });
+    }
+
+    function normalizeMapPositions(value) {
+      const normalized = {};
+      Object.entries(value || {}).forEach(([id, pos]) => {
+        const x = Number(pos?.x);
+        const y = Number(pos?.y);
+        if (!id || !Number.isFinite(x) || !Number.isFinite(y)) return;
+        normalized[id] = {
+          x: Math.max(4, Math.min(96, Number(x.toFixed(2)))),
+          y: Math.max(7, Math.min(93, Number(y.toFixed(2))))
+        };
+      });
+      return normalized;
+    }
+
+    async function loadMapPositions() {
+      try {
+        const positions = await api('/api/map/positions');
+        state.mapPositions = normalizeMapPositions(positions);
+        saveJson('vmsLiteMapPositions', state.mapPositions);
+        if (state.currentView === 'map') renderMap();
+      } catch (err) {
+        state.mapPositions = normalizeMapPositions(state.mapPositions);
+      }
+    }
+
+    async function saveMapPositions() {
+      state.mapPositions = normalizeMapPositions(state.mapPositions);
+      saveJson('vmsLiteMapPositions', state.mapPositions);
+      try {
+        await api('/api/map/positions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(state.mapPositions)
+        });
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    function mapPosition(device, index) {
+      const saved = state.mapPositions[device.deviceId];
+      if (saved && Number.isFinite(Number(saved.x)) && Number.isFinite(Number(saved.y))) {
+        return {
+          x: Math.max(4, Math.min(96, Number(saved.x))),
+          y: Math.max(7, Math.min(93, Number(saved.y)))
+        };
+      }
+      return { x: 12 + (index * 23) % 76, y: 16 + (index * 31) % 68 };
+    }
+
+    function mapFocusDevice() {
+      return state.devices.find(device => device.deviceId === state.mapFocus) || null;
+    }
+
+    function autoLayoutMap(devices = state.devices) {
+      const count = Math.max(devices.length, 1);
+      const cols = Math.ceil(Math.sqrt(count));
+      const rows = Math.ceil(count / cols);
+      devices.forEach((device, index) => {
+        const col = index % cols;
+        const row = Math.floor(index / cols);
+        state.mapPositions[device.deviceId] = {
+          x: cols === 1 ? 50 : 12 + col * (76 / Math.max(cols - 1, 1)),
+          y: rows === 1 ? 50 : 16 + row * (68 / Math.max(rows - 1, 1))
+        };
+      });
+      saveMapPositions();
+    }
+
+    function moveMapPoint(id, event) {
+      const stage = $('mapStage');
+      const rect = stage.getBoundingClientRect();
+      const x = Math.max(4, Math.min(96, ((event.clientX - rect.left) / rect.width) * 100));
+      const y = Math.max(7, Math.min(93, ((event.clientY - rect.top) / rect.height) * 100));
+      state.mapPositions[id] = { x: Number(x.toFixed(2)), y: Number(y.toFixed(2)) };
+      const point = [...stage.querySelectorAll('[data-map-device]')].find(item => item.dataset.mapDevice === id);
+      if (point) {
+        point.style.left = `${state.mapPositions[id].x}%`;
+        point.style.top = `${state.mapPositions[id].y}%`;
+      }
+    }
+
+    function renderMap() {
+      const devices = filteredMapDevices();
+      $('mapDeviceTotal').textContent = `${devices.length} 台`;
+      if (!devices.length) {
+        $('mapStage').classList.add('empty-map');
+        $('mapStage').innerHTML = '<div class="empty">暂无设备位置</div>';
+        $('mapTable').innerHTML = '<div class="empty">暂无设备</div>';
+        return;
+      }
+      $('mapStage').classList.remove('empty-map');
+      const focused = mapFocusDevice();
+      const focusStream = focused ? streamForDevice(focused.deviceId) : null;
+      const focusPos = focused ? mapPosition(focused, devices.findIndex(device => device.deviceId === focused.deviceId)) : null;
+      $('mapStage').innerHTML = devices.map((device, index) => {
+        const pos = mapPosition(device, index);
+        const stream = streamForDevice(device.deviceId);
+        return `<div class="map-point ${device.status ? 'online' : ''} ${stream ? 'streaming' : ''} ${state.mapFocus === device.deviceId ? 'active' : ''}" data-map-device="${attr(device.deviceId)}" style="left:${pos.x}%;top:${pos.y}%">
+          <strong>${esc(device.name || device.deviceId)}</strong><span>${esc(device.ip || sourceUrlOf(device) || '未配置')}</span>
+          <div class="point-meta"><span>${esc(protocolOf(device).toUpperCase())}</span><span>${stream ? '直播中' : (device.status ? '在线' : '离线')}</span></div>
+        </div>`;
+      }).join('') + `
+        <div class="map-legend"><span><i class="ok"></i>在线</span><span><i class="live"></i>直播</span><span><i></i>离线</span></div>
+        ${focused ? `<div class="map-focus-panel">
+          <h3>${esc(focused.name || focused.deviceId)}</h3>
+          <p>编号：${esc(focused.deviceId)}</p>
+          <p>协议：${esc(protocolOf(focused).toUpperCase())} · ${focused.status ? '在线' : '离线'}${focusStream ? ' · 直播中' : ''}</p>
+          <p>位置：${focusPos ? `${focusPos.x.toFixed(1)}%, ${focusPos.y.toFixed(1)}%` : '-'}</p>
+          <p>${esc(sourceUrlOf(focused) || focused.ip || '-')}</p>
+          <div class="actions">
+            <button class="btn blue" data-map-action="play" data-id="${attr(focused.deviceId)}" ${canPlayDevice(focused) ? '' : 'disabled'}>${focusStream ? '预览' : '播放'}</button>
+            <button class="btn" data-map-action="detail" data-id="${attr(focused.deviceId)}">详情</button>
+          </div>
+        </div>` : ''}`;
+      const rows = devices.map(device => `<tr>
+        <td>${esc(device.name || device.deviceId)}</td>
+        <td>${esc(device.deviceId)}</td>
+        <td>${esc(protocolOf(device).toUpperCase())}</td>
+        <td>${device.status ? '<span class="online">在线</span>' : '<span class="offline">离线</span>'}</td>
+        <td>${streamForDevice(device.deviceId) ? '<span class="online">直播中</span>' : '<span class="offline">未直播</span>'}</td>
+        <td>${(() => { const pos = mapPosition(device, devices.indexOf(device)); return `${pos.x.toFixed(1)}%, ${pos.y.toFixed(1)}%`; })()}</td>
+        <td><div class="actions"><button class="btn" data-action="focus" data-id="${attr(device.deviceId)}">定位</button><button class="btn blue" data-action="play" data-id="${attr(device.deviceId)}" ${canPlayDevice(device) ? '' : 'disabled'}>${streamForDevice(device.deviceId) ? '预览' : '播放'}</button></div></td>
+      </tr>`).join('');
+      $('mapTable').innerHTML = `<table><thead><tr><th>名称</th><th>编号</th><th>协议</th><th>状态</th><th>直播</th><th>坐标</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+
+    function renderCloud() {
+      const keyword = $('cloudKeyword').value.trim().toLowerCase();
+      const status = $('cloudStatus').value;
+      const rows = state.devices.map(device => ({ device, stream: streamForDevice(device.deviceId) })).filter(item => {
+        const hay = `${item.device.deviceId} ${item.device.name || ''} ${item.stream?.streamId || ''}`.toLowerCase();
+        if (keyword && !hay.includes(keyword)) return false;
+        if (status === '1' && !item.stream) return false;
+        if (status === '0' && item.stream) return false;
+        return true;
+      });
+      $('cloudStreamCount').textContent = state.streams.length;
+      $('cloudPlanCount').textContent = state.config.recordPlanEnabled === '1' ? '1' : '0';
+      $('cloudPlaybackCount').textContent = rows.filter(item => item.stream).length;
+      $('cloudTotal').textContent = `共 ${rows.length} 条`;
+      if (!rows.length) {
+        $('cloudTable').innerHTML = '<div class="empty">暂无录像/直播记录</div>';
+        return;
+      }
+      $('cloudTable').innerHTML = `<table><thead><tr><th>设备</th><th>协议</th><th>直播状态</th><th>流 ID</th><th>HLS 地址</th><th>WebRTC 地址</th><th>FLV 地址</th><th>RTMP 地址</th><th>RTSP 地址</th><th>时长</th><th>操作</th></tr></thead><tbody>${rows.map(({ device, stream }) => {
+        const urls = outputUrls(stream);
+        return `
+        <tr>
+          <td>${esc(device.name || device.deviceId)}</td>
+          <td>${esc(protocolOf(device).toUpperCase())}</td>
+          <td>${stream ? '<span class="online">直播中</span>' : '<span class="offline">未直播</span>'}</td>
+          <td title="${attr(stream?.streamId || '-')}">${esc(stream?.streamId || '-')}</td>
+          <td title="${attr(urls.hls || '-')}">${urls.hls ? `<a class="link-text" href="${attr(urls.hls)}" target="_blank" rel="noreferrer">${esc(compact(urls.hls))}</a>` : '-'}</td>
+          <td title="${attr(urls.webrtc || '-')}">${urls.webrtc ? `<a class="link-text" href="${attr(urls.webrtc)}" target="_blank" rel="noreferrer">${esc(compact(urls.webrtc))}</a>` : '-'}</td>
+          <td title="${attr(urls.flv || '-')}">${urls.flv ? `<a class="link-text" href="${attr(urls.flv)}" target="_blank" rel="noreferrer">${esc(compact(urls.flv))}</a>` : '-'}</td>
+          <td title="${attr(urls.rtmp || '-')}">${esc(compact(urls.rtmp || '-'))}</td>
+          <td title="${attr(urls.rtsp || '-')}">${esc(compact(urls.rtsp || '-'))}</td>
+          <td>${stream ? formatDuration((Date.now() / 1000) - stream.startTime) : '-'}</td>
+          <td><div class="actions">
+            ${stream ? `<button class="btn blue" data-action="preview" data-id="${attr(device.deviceId)}">预览</button><button class="btn" data-action="stop" data-id="${attr(device.deviceId)}">停止</button>` : `<button class="btn blue" data-action="play" data-id="${attr(device.deviceId)}" ${canPlayDevice(device) ? '' : 'disabled'}>启动</button>`}
+            <button class="btn" data-action="record" data-id="${attr(device.deviceId)}">录像计划</button>
+          </div></td>
+        </tr>`;
+      }).join('')}</tbody></table>`;
+    }
+
+    function renderAlarms() {
+      const keyword = $('alarmKeyword').value.trim().toLowerCase();
+      const level = $('alarmLevel').value;
+      const alarms = state.alarms.filter(alarm => {
+        const hay = `${alarm.deviceId} ${alarm.content}`.toLowerCase();
+        if (keyword && !hay.includes(keyword)) return false;
+        if (level && alarm.level !== level) return false;
+        return true;
+      });
+      $('alarmTotal').textContent = `共 ${alarms.length} 条`;
+      if (!alarms.length) {
+        $('alarmTable').innerHTML = '<div class="empty">暂无报警</div>';
+        return;
+      }
+      $('alarmTable').innerHTML = `<table><thead><tr><th>时间</th><th>级别</th><th>设备</th><th>报警内容</th><th>状态</th><th>操作</th></tr></thead><tbody>${alarms.map((alarm, index) => `
+        <tr><td>${fmtDateTime(alarm.time)}</td><td>${esc(alarm.level)}</td><td>${esc(alarm.deviceId)}</td><td>${esc(alarm.content)}</td><td>${esc(alarm.status)}</td><td><button class="btn" data-alarm-ack="${index}" type="button">确认</button></td></tr>
+      `).join('')}</tbody></table>`;
+    }
+
+    function normalizeCascade(value) {
+      const data = { ...defaultCascade, ...(value || {}) };
+      data.enabled = String(data.enabled ?? '0') === '1' ? '1' : '0';
+      data.running = Number(data.running || 0);
+      data.status = data.status || (data.running ? 'registered' : data.enabled === '1' ? 'configured' : 'disabled');
+      data.port = String(data.port || '5060');
+      data.sharedDevices = Array.isArray(data.sharedDevices) ? data.sharedDevices : [];
+      data.sharedCount = Number(data.sharedCount ?? data.sharedDevices.length) || 0;
+      data.onlineSharedCount = Number(data.onlineSharedCount || 0);
+      data.lastRegisterTime = Number(data.lastRegisterTime || 0);
+      data.lastCatalogTime = Number(data.lastCatalogTime || 0);
+      data.lastTestTime = Number(data.lastTestTime || 0);
+      return data;
+    }
+
+    async function loadCascadeConfig() {
+      try {
+        state.cascade = normalizeCascade(await api('/api/cascade'));
+        saveJson('vmsLiteCascade', state.cascade);
+        fillCascadeForm();
+        if (state.currentView === 'cascade') renderCascade();
+      } catch (err) {
+        state.cascade = normalizeCascade(state.cascade);
+      }
+    }
+
+    function fillCascadeForm() {
+      state.cascade = normalizeCascade(state.cascade);
+      $('cascadeEnabled').value = state.cascade.enabled || '0';
+      $('cascadeName').value = state.cascade.name || '';
+      $('cascadeId').value = state.cascade.platformId || '';
+      $('cascadeDomain').value = state.cascade.domain || '3402000000';
+      $('cascadeHost').value = state.cascade.host || '';
+      $('cascadePort').value = state.cascade.port || '5060';
+      $('cascadeUsername').value = state.cascade.username || '';
+      $('cascadePassword').value = state.cascade.password || '';
+    }
+
+    function cascadePayloadFromForm() {
+      return {
+        enabled: $('cascadeEnabled').value,
+        name: $('cascadeName').value.trim(),
+        platformId: $('cascadeId').value.trim(),
+        domain: $('cascadeDomain').value.trim(),
+        host: $('cascadeHost').value.trim(),
+        port: $('cascadePort').value.trim() || '5060',
+        username: $('cascadeUsername').value.trim(),
+        password: $('cascadePassword').value,
+        sharedDevices: state.cascade.sharedDevices || []
+      };
+    }
+
+    async function saveCascadeForm(options = {}) {
+      const payload = cascadePayloadFromForm();
+      try {
+        state.cascade = normalizeCascade(await api('/api/cascade', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        }));
+      } catch (err) {
+        state.cascade = normalizeCascade({ ...state.cascade, ...payload });
+        show(err.message);
+        return false;
+      }
+      saveJson('vmsLiteCascade', state.cascade);
+      addLog('INFO', '保存级联配置', state.cascade.name || state.cascade.host || '未命名平台');
+      if (!options.silent) show('级联配置已保存');
+      renderCascade();
+      return true;
+    }
+
+    async function saveCascadeShared(sharedDevices, options = {}) {
+      try {
+        state.cascade = normalizeCascade(await api('/api/cascade/share', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sharedDevices })
+        }));
+      } catch (err) {
+        state.cascade.sharedDevices = sharedDevices;
+        show(err.message);
+      }
+      saveJson('vmsLiteCascade', state.cascade);
+      if (!options.silent) show('级联共享设备已更新');
+      renderCascade();
+    }
+
+    async function cascadeAction(path, actionName) {
+      const saved = await saveCascadeForm({ silent: true });
+      if (!saved) return;
+      try {
+        state.cascade = normalizeCascade(await api(path, { method: 'POST' }));
+        saveJson('vmsLiteCascade', state.cascade);
+        addLog('INFO', actionName, state.cascade.host || state.cascade.platformId || '-');
+        show(state.cascade.lastResult || `${actionName}成功`);
+        renderCascade();
+      } catch (err) {
+        addLog('ERROR', actionName, err.message);
+        show(err.message);
+      }
+    }
+
+    function renderCascade() {
+      state.cascade = normalizeCascade(state.cascade);
+      const shared = new Set(state.cascade.sharedDevices || []);
+      const statusText = {
+        registered: '已注册',
+        configured: '已配置',
+        disabled: '未启用'
+      }[state.cascade.status] || (state.cascade.running ? '已注册' : '未启用');
+      $('cascadeState').textContent = statusText;
+      $('cascadeSharedCount').textContent = state.cascade.sharedCount || shared.size;
+      $('cascadeOnlineShared').textContent = state.cascade.onlineSharedCount || state.devices.filter(device => shared.has(device.deviceId) && device.status).length;
+      $('cascadeLastResult').textContent = compact(state.cascade.lastResult || '-');
+      $('cascadeDeviceTotal').textContent = `${state.devices.length} 台`;
+      $('cascadeCatalogXml').href = '/api/cascade/catalog.xml';
+      const rows = state.devices.map(device => `<tr>
+        <td><input type="checkbox" data-cascade-check="${attr(device.deviceId)}" ${shared.has(device.deviceId) ? 'checked' : ''}></td>
+        <td>${esc(device.deviceId)}</td><td>${esc(device.name || '-')}</td><td>${esc(protocolOf(device).toUpperCase())}</td>
+        <td>${device.status ? '<span class="online">在线</span>' : '<span class="offline">离线</span>'}</td>
+        <td>${shared.has(device.deviceId) ? '<span class="status-pill ok">已共享</span>' : '<span class="status-pill off">未共享</span>'}</td>
+      </tr>`).join('');
+      $('cascadeTable').innerHTML = rows ? `<table><thead><tr><th>共享</th><th>设备编号</th><th>名称</th><th>协议</th><th>状态</th><th>级联状态</th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">暂无可共享设备</div>';
+    }
+
+    function renderUsers() {
+      const rows = state.users.map(user => `<tr>
+        <td>${esc(user.username)}</td><td>${esc(user.role)}</td><td>${esc(user.status)}</td><td>${esc(user.lastLogin || '-')}</td>
+        <td><div class="actions"><button class="btn" data-user-toggle="${attr(user.username)}" type="button">${user.status === '启用' ? '停用' : '启用'}</button><button class="btn red" data-user-delete="${attr(user.username)}" type="button" ${user.username === 'admin' ? 'disabled' : ''}>删除</button></div></td>
+      </tr>`).join('');
+      $('userTable').innerHTML = `<table><thead><tr><th>用户名</th><th>角色</th><th>状态</th><th>最近登录</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+
+    function renderLogs() {
+      const keyword = $('logKeyword').value.trim().toLowerCase();
+      const level = $('logLevel').value;
+      const logs = state.logs.filter(log => {
+        const hay = `${log.action} ${log.detail}`.toLowerCase();
+        if (keyword && !hay.includes(keyword)) return false;
+        if (level && log.level !== level) return false;
+        return true;
+      });
+      $('logTotal').textContent = `共 ${logs.length} 条`;
+      if (!logs.length) {
+        $('logTable').innerHTML = '<div class="empty">暂无操作日志</div>';
+        return;
+      }
+      $('logTable').innerHTML = `<table><thead><tr><th>时间</th><th>级别</th><th>操作</th><th>内容</th></tr></thead><tbody>${logs.map(log => `
+        <tr><td>${fmtDateTime(log.time)}</td><td>${esc(log.level)}</td><td>${esc(log.action)}</td><td>${esc(log.detail || '-')}</td></tr>
+      `).join('')}</tbody></table>`;
+    }
+
+    function fillConfigForm() {
+      const cfg = { ...defaultConfig, ...state.config };
+      $('cfgTitle').value = cfg.title;
+      $('cfgProtocol').value = cfg.defaultProtocol;
+      $('cfgSipId').value = cfg.sipServerId;
+      $('cfgSipDomain').value = cfg.sipDomain;
+      $('cfgSipIp').value = cfg.sipIp;
+      $('cfgSipPort').value = cfg.sipPort;
+      $('cfgHlsBase').value = cfg.hlsBase;
+      $('cfgRtspBase').value = cfg.rtspBase;
+      $('cfgRtmpBase').value = cfg.rtmpBase;
+      $('cfgWebrtcBase').value = cfg.webrtcBase;
+      $('cfgFlvBase').value = cfg.flvBase;
+      $('cfgKeepalive').value = cfg.keepalive;
+      $('cfgMaxDevices').value = cfg.maxDevices;
+    }
+
+    function saveConfigForm() {
+      state.config = {
+        title: $('cfgTitle').value.trim() || 'VMS-lite',
+        defaultProtocol: $('cfgProtocol').value,
+        sipServerId: $('cfgSipId').value.trim(),
+        sipDomain: $('cfgSipDomain').value.trim(),
+        sipIp: $('cfgSipIp').value.trim(),
+        sipPort: $('cfgSipPort').value.trim(),
+        hlsBase: $('cfgHlsBase').value.trim(),
+        rtspBase: $('cfgRtspBase').value.trim(),
+        rtmpBase: $('cfgRtmpBase').value.trim(),
+        webrtcBase: $('cfgWebrtcBase').value.trim(),
+        flvBase: $('cfgFlvBase').value.trim(),
+        keepalive: $('cfgKeepalive').value.trim(),
+        maxDevices: $('cfgMaxDevices').value.trim()
+      };
+      saveJson('vmsLiteConfig', state.config);
+      document.title = state.config.title;
+      addLog('INFO', '保存基础配置', state.config.title);
+      show('基础配置已保存');
+      renderConfigRuntime();
+    }
+
+    function renderConfigRuntime() {
+      const cfg = { ...defaultConfig, ...state.config };
+      $('configRuntime').innerHTML = `<table><thead><tr><th>配置项</th><th>当前值</th><th>来源</th></tr></thead><tbody>
+        <tr><td>HTTP 端口</td><td>8080</td><td>服务配置</td></tr>
+        <tr><td>SIP 服务编号</td><td>${esc(cfg.sipServerId)}</td><td>本地配置</td></tr>
+        <tr><td>SIP 监听</td><td>${esc(cfg.sipIp)}:${esc(cfg.sipPort)}</td><td>本地配置</td></tr>
+        <tr><td>HLS 基地址</td><td>${esc(cfg.hlsBase)}</td><td>本地配置</td></tr>
+        <tr><td>RTSP 基地址</td><td>${esc(cfg.rtspBase)}</td><td>本地配置</td></tr>
+        <tr><td>RTMP 基地址</td><td>${esc(cfg.rtmpBase)}</td><td>本地配置</td></tr>
+        <tr><td>WebRTC 基地址</td><td>${esc(cfg.webrtcBase)}</td><td>本地配置</td></tr>
+        <tr><td>FLV 基地址</td><td>${esc(cfg.flvBase)}</td><td>本地配置</td></tr>
+        <tr><td>心跳超时</td><td>${esc(cfg.keepalive)} 秒</td><td>本地配置</td></tr>
+        <tr><td>最大设备数</td><td>${esc(cfg.maxDevices)}</td><td>本地配置</td></tr>
+      </tbody></table>`;
+    }
+
+    function renderVersion() {
+      const status = state.status || {};
+      $('versionNo').textContent = status.version || '1.0.0';
+      $('versionUptime').textContent = formatDuration(status.uptime || 0);
+      $('versionTable').innerHTML = `<table><thead><tr><th>项目</th><th>值</th></tr></thead><tbody>
+        <tr><td>产品名称</td><td>VMS-lite</td></tr>
+        <tr><td>运行版本</td><td>${esc(status.version || '1.0.0')}</td></tr>
+        <tr><td>运行时长</td><td>${formatDuration(status.uptime || 0)}</td></tr>
+        <tr><td>设备数量</td><td>${state.devices.length}</td></tr>
+        <tr><td>在线设备</td><td>${state.devices.filter(d => d.status).length}</td></tr>
+        <tr><td>活动流</td><td>${state.streams.length}</td></tr>
+        <tr><td>前端模块</td><td>概览、设备、分屏、地图、录像、报警、级联、用户、日志、配置</td></tr>
+      </tbody></table>`;
+      $('featureTable').innerHTML = `<table><tbody>
+        <tr><td>GB28181 设备接入</td><td><span class="online">支持</span></td></tr>
+        <tr><td>RTSP 拉流接入</td><td><span class="online">支持</span></td></tr>
+        <tr><td>HLS 实况预览</td><td><span class="online">支持</span></td></tr>
+        <tr><td>云端录像</td><td><span class="offline">Lite 配置态</span></td></tr>
+        <tr><td>国标级联</td><td><span class="online">支持</span></td></tr>
+      </tbody></table>`;
+    }
+
+    $('deviceForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const protocol = $('deviceProtocol').value;
+      const payload = {
+        deviceId: $('deviceId').value.trim(),
+        name: $('deviceName').value.trim(),
+        protocol,
+        ip: $('deviceIp').value.trim(),
+        port: Number($('devicePort').value || ({ rtsp: 554, rtmp: 1935, flv: 80, webrtc: 8889 }[protocol] || 5060)),
+        sourceUrl: $('deviceRtspUrl').value.trim(),
+        rtspUrl: $('deviceRtspUrl').value.trim()
+      };
+      try {
+        await api('/api/devices', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        show('设备已添加');
+        addLog('INFO', '添加设备', `${payload.deviceId} ${protocol.toUpperCase()}`);
+        event.target.reset();
+        $('devicePort').value = 5060;
+        syncProtocolFields();
+        closeModal('addModal');
+        setView('devices');
+        refresh();
+      } catch (err) { show(err.message); }
+    });
+
+    document.querySelectorAll('.nav-item').forEach(item => item.addEventListener('click', () => setView(item.dataset.view)));
+    document.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', () => closeModal(btn.dataset.close)));
+    document.querySelectorAll('[data-preview-protocol]').forEach(btn => {
+      btn.addEventListener('click', () => selectPreviewProtocol(btn.dataset.previewProtocol));
+    });
+    $('openAdd').addEventListener('click', () => openModal('addModal'));
+    $('deviceProtocol').addEventListener('change', syncProtocolFields);
+    $('deviceKeyword').addEventListener('input', renderDevices);
+    $('typeFilter').addEventListener('change', renderDevices);
+    $('statusFilter').addEventListener('change', renderDevices);
+    $('channelKeyword').addEventListener('input', () => { if (state.selectedDevice) renderChannels(state.selectedDevice); });
+    $('clearSearch').addEventListener('click', () => { $('deviceKeyword').value = ''; renderDevices(); });
+    $('backFromDevices').addEventListener('click', () => setView('overview'));
+    $('backToDevices').addEventListener('click', () => setView('devices'));
+    $('deviceTable').addEventListener('click', event => {
+      const btn = event.target.closest('[data-action]');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      if (btn.dataset.action === 'play') playDevice(id);
+      if (btn.dataset.action === 'stop') stopDevice(id);
+      if (btn.dataset.action === 'detail') showDetail(id);
+      if (btn.dataset.action === 'delete') deleteDevice(id);
+      if (btn.dataset.action === 'channels') {
+        const device = state.devices.find(d => d.deviceId === id);
+        if (device) { renderChannels(device); setView('channels'); }
+      }
+    });
+    $('channelTable').addEventListener('click', event => {
+      const btn = event.target.closest('[data-action]');
+      if (!btn) return;
+      if (btn.dataset.action === 'play') playDevice(btn.dataset.id);
+      if (btn.dataset.action === 'stop') stopDevice(btn.dataset.id);
+      if (btn.dataset.action === 'record') { show('轻量版展示录像计划状态，未启动云端录像服务'); addLog('WARN', '打开设备录像', btn.dataset.id); }
+    });
+
+    document.querySelectorAll('[data-split-layout]').forEach(btn => btn.addEventListener('click', () => {
+      state.splitLayout = Number(btn.dataset.splitLayout);
+      if (state.activeSplitCell >= state.splitLayout) state.activeSplitCell = 0;
+      renderSplitBoard();
+    }));
+    $('splitDeviceList').addEventListener('click', event => {
+      const item = event.target.closest('[data-split-device]');
+      if (!item) return;
+      const id = item.dataset.splitDevice;
+      const device = state.devices.find(d => d.deviceId === id);
+      if (!device || !canPlayDevice(device)) { show('设备当前不可播放'); return; }
+      playDevice(id, { previewModal: false, cellIndex: state.activeSplitCell });
+    });
+    $('splitBoard').addEventListener('click', event => {
+      const open = event.target.closest('[data-cell-open]');
+      const stop = event.target.closest('[data-cell-stop]');
+      if (open) {
+        const cell = state.splitCells[Number(open.dataset.cellOpen)];
+        const device = state.devices.find(d => d.deviceId === cell?.deviceId);
+        if (cell?.hlsUrl) preview(cell, device);
+        return;
+      }
+      if (stop) {
+        const cell = state.splitCells[Number(stop.dataset.cellStop)];
+        if (cell?.deviceId) stopDevice(cell.deviceId);
+        return;
+      }
+      const cellEl = event.target.closest('.split-cell');
+      if (cellEl) {
+        state.activeSplitCell = Number(cellEl.dataset.cell);
+        updateActiveSplitCell();
+      }
+    });
+    $('splitRefresh').addEventListener('click', refresh);
+    $('splitStopAll').addEventListener('click', async () => {
+      const ids = [...new Set(state.splitCells.filter(Boolean).map(cell => cell.deviceId))];
+      for (const id of ids) await api(`/api/devices/${encodeURIComponent(id)}/stop`, { method: 'POST' }).catch(() => {});
+      state.splitCells = Array.from({ length: 9 }, () => null);
+      destroyAllSplitVideos();
+      addLog('INFO', '停止分屏', `${ids.length} 路`);
+      renderSplitBoard();
+      refresh();
+    });
+
+    $('mapKeyword').addEventListener('input', renderMap);
+    $('mapStatus').addEventListener('change', renderMap);
+    $('mapLocateOnline').addEventListener('click', () => {
+      const device = state.devices.find(d => d.status);
+      state.mapFocus = device?.deviceId || '';
+      renderMap();
+      show(device ? `已定位 ${device.name || device.deviceId}` : '暂无在线设备');
+    });
+    $('mapClearFocus').addEventListener('click', () => { state.mapFocus = ''; renderMap(); });
+    $('mapAutoLayout').addEventListener('click', () => {
+      autoLayoutMap(filteredMapDevices().length ? filteredMapDevices() : state.devices);
+      renderMap();
+      show('地图点位已自动布局');
+    });
+    $('mapSave').addEventListener('click', async () => {
+      const remoteSaved = await saveMapPositions();
+      show(remoteSaved ? '地图点位已保存' : '地图点位已保存到本机浏览器，服务端暂不可写');
+    });
+    $('mapReset').addEventListener('click', () => {
+      if (!confirm('清空所有地图点位？')) return;
+      state.mapPositions = {};
+      saveMapPositions();
+      renderMap();
+      show('地图点位已清空');
+    });
+    $('mapStage').addEventListener('pointerdown', event => {
+      const point = event.target.closest('[data-map-device]');
+      if (!point) return;
+      state.mapFocus = point.dataset.mapDevice;
+      mapDrag = { id: point.dataset.mapDevice, moved: false };
+      point.classList.add('dragging');
+      point.setPointerCapture?.(event.pointerId);
+      event.preventDefault();
+    });
+    $('mapStage').addEventListener('pointermove', event => {
+      if (!mapDrag) return;
+      mapDrag.moved = true;
+      mapSuppressClick = true;
+      moveMapPoint(mapDrag.id, event);
+    });
+    $('mapStage').addEventListener('pointerup', event => {
+      if (!mapDrag) return;
+      const point = event.target.closest('[data-map-device]');
+      point?.classList.remove('dragging');
+      saveMapPositions();
+      const wasMoved = mapDrag.moved;
+      mapDrag = null;
+      renderMap();
+      if (wasMoved) {
+        window.setTimeout(() => { mapSuppressClick = false; }, 0);
+      }
+    });
+    $('mapStage').addEventListener('click', event => {
+      if (mapSuppressClick) {
+        mapSuppressClick = false;
+        return;
+      }
+      const action = event.target.closest('[data-map-action]');
+      if (action) {
+        const id = action.dataset.id;
+        const device = state.devices.find(d => d.deviceId === id);
+        const stream = streamForDevice(id);
+        if (action.dataset.mapAction === 'play') {
+          stream ? preview(stream, device, (state.config.defaultProtocol || 'HLS').toLowerCase()) : playDevice(id);
+        }
+        if (action.dataset.mapAction === 'detail') showDetail(id);
+        return;
+      }
+      const point = event.target.closest('[data-map-device]');
+      if (!point) return;
+      state.mapFocus = point.dataset.mapDevice;
+      renderMap();
+    });
+    $('mapTable').addEventListener('click', event => {
+      const btn = event.target.closest('[data-action]');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      if (btn.dataset.action === 'focus') { state.mapFocus = id; renderMap(); }
+      if (btn.dataset.action === 'play') {
+        const device = state.devices.find(d => d.deviceId === id);
+        const stream = streamForDevice(id);
+        stream ? preview(stream, device, (state.config.defaultProtocol || 'HLS').toLowerCase()) : playDevice(id);
+      }
+    });
+
+    $('cloudKeyword').addEventListener('input', renderCloud);
+    $('cloudStatus').addEventListener('change', renderCloud);
+    $('cloudRefresh').addEventListener('click', refresh);
+    $('cloudPlan').addEventListener('click', () => { show('轻量版暂未启动云端录像写盘服务'); addLog('WARN', '打开录像计划', 'Lite 配置态'); });
+    $('cloudTable').addEventListener('click', event => {
+      const btn = event.target.closest('[data-action]');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      if (btn.dataset.action === 'play') playDevice(id);
+      if (btn.dataset.action === 'stop') stopDevice(id);
+      if (btn.dataset.action === 'preview') {
+        const stream = streamForDevice(id);
+        const device = state.devices.find(d => d.deviceId === id);
+        if (stream?.hlsUrl || stream?.webrtcUrl || stream?.flvUrl || stream?.rtmpUrl) preview(stream, device, (state.config.defaultProtocol || 'HLS').toLowerCase());
+      }
+      if (btn.dataset.action === 'record') { show('录像计划已记录为 Lite 配置态'); addLog('INFO', '查看录像计划', id); }
+    });
+
+    $('alarmKeyword').addEventListener('input', renderAlarms);
+    $('alarmLevel').addEventListener('change', renderAlarms);
+    $('alarmSimulate').addEventListener('click', () => {
+      const device = state.devices[0];
+      addAlarm('重要', device?.deviceId || '-', '设备移动侦测测试报警');
+      addLog('WARN', '生成测试报警', device?.deviceId || '-');
+      renderAlarms();
+    });
+    $('alarmClear').addEventListener('click', () => {
+      state.alarms = [];
+      saveJson('vmsLiteAlarms', state.alarms);
+      addLog('WARN', '清空报警', '全部报警记录');
+      renderAlarms();
+    });
+    $('alarmTable').addEventListener('click', event => {
+      const btn = event.target.closest('[data-alarm-ack]');
+      if (!btn) return;
+      const alarm = state.alarms[Number(btn.dataset.alarmAck)];
+      if (alarm) {
+        alarm.status = '已确认';
+        saveJson('vmsLiteAlarms', state.alarms);
+        addLog('INFO', '确认报警', alarm.deviceId);
+        renderAlarms();
+      }
+    });
+
+    $('cascadeSave').addEventListener('click', () => saveCascadeForm());
+    $('cascadeTest').addEventListener('click', () => cascadeAction('/api/cascade/test', '级联连通测试'));
+    $('cascadeStart').addEventListener('click', () => cascadeAction('/api/cascade/start', '注册上级平台'));
+    $('cascadeStop').addEventListener('click', () => cascadeAction('/api/cascade/stop', '注销级联平台'));
+    $('cascadePushCatalog').addEventListener('click', () => cascadeAction('/api/cascade/catalog', '推送级联目录'));
+    $('cascadeSelectOnline').addEventListener('click', () => {
+      saveCascadeShared(state.devices.filter(d => d.status).map(d => d.deviceId));
+    });
+    $('cascadeSelectAll').addEventListener('click', () => {
+      saveCascadeShared(state.devices.map(d => d.deviceId));
+    });
+    $('cascadeClearSelection').addEventListener('click', () => {
+      saveCascadeShared([]);
+    });
+    $('cascadeTable').addEventListener('change', async event => {
+      const input = event.target.closest('[data-cascade-check]');
+      if (!input) return;
+      const shared = new Set(state.cascade.sharedDevices || []);
+      input.checked ? shared.add(input.dataset.cascadeCheck) : shared.delete(input.dataset.cascadeCheck);
+      await saveCascadeShared([...shared], { silent: true });
+    });
+
+    $('userAdd').addEventListener('click', () => {
+      const username = $('userName').value.trim();
+      if (!username) { show('请输入用户名'); return; }
+      if (state.users.some(user => user.username === username)) { show('用户已存在'); return; }
+      state.users.push({ username, role: $('userRole').value, status: $('userStatus').value, lastLogin: '-' });
+      saveJson('vmsLiteUsers', state.users);
+      $('userName').value = '';
+      addLog('INFO', '添加用户', username);
+      renderUsers();
+    });
+    $('userTable').addEventListener('click', event => {
+      const toggle = event.target.closest('[data-user-toggle]');
+      const del = event.target.closest('[data-user-delete]');
+      if (toggle) {
+        const user = state.users.find(item => item.username === toggle.dataset.userToggle);
+        if (user) user.status = user.status === '启用' ? '停用' : '启用';
+        saveJson('vmsLiteUsers', state.users);
+        addLog('INFO', '切换用户状态', toggle.dataset.userToggle);
+        renderUsers();
+      }
+      if (del) {
+        state.users = state.users.filter(user => user.username !== del.dataset.userDelete);
+        saveJson('vmsLiteUsers', state.users);
+        addLog('WARN', '删除用户', del.dataset.userDelete);
+        renderUsers();
+      }
+    });
+
+    $('logKeyword').addEventListener('input', renderLogs);
+    $('logLevel').addEventListener('change', renderLogs);
+    $('logClear').addEventListener('click', () => {
+      state.logs = [];
+      saveJson('vmsLiteLogs', state.logs);
+      renderLogs();
+      show('操作日志已清空');
+    });
+    $('logExport').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state.logs, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'vms-lite-logs.json';
+      link.click();
+      URL.revokeObjectURL(url);
+      addLog('INFO', '导出日志', `${state.logs.length} 条`);
+    });
+
+    $('configSave').addEventListener('click', saveConfigForm);
+    $('configReset').addEventListener('click', () => {
+      state.config = { ...defaultConfig };
+      saveJson('vmsLiteConfig', state.config);
+      fillConfigForm();
+      renderConfigRuntime();
+      addLog('WARN', '恢复默认配置', '基础配置');
+      show('已恢复默认配置');
+    });
+
+    fillConfigForm();
+    fillCascadeForm();
+    syncProtocolFields();
+    renderSplit();
+    renderUsers();
+    renderLogs();
+    renderAlarms();
+    renderConfigRuntime();
+    renderVersion();
+    addLog('INFO', '打开控制台', 'VMS-lite');
+    loadCascadeConfig();
+    loadMapPositions();
+    refresh();
+    setInterval(refresh, 5000);
+  </script>
+</body>
+</html>)HTML";
+    return kHtml;
+}
+
+}  // namespace vms_lite

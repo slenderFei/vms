@@ -1,0 +1,10 @@
+build/
+dist/
+logs/
+data/
+vms-lite
+*.o
+*.pid
+*.log
+auto.crt
+auto.key
