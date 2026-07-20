@@ -340,7 +340,7 @@ bool saveCascadeConfig(const ConfigManager& app_config, const CascadeConfig& cas
 }
 
 constexpr std::string_view kDefaultIntelligenceConfig =
-    R"JSON({"enabled":false,"runtimePath":"","modelRoot":"","callbackToken":"","plans":[]})JSON";
+    R"JSON({"enabled":false,"runtimePath":"","modelRoot":"","callbackToken":"","plans":[],"acknowledgements":{}})JSON";
 
 std::mutex g_intelligence_mutex;
 

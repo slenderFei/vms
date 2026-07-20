@@ -15,6 +15,42 @@ for a plan. Typical pipelines use a stream source, detector, tracker, behavior n
 and a custom data proxy node. The proxy sends a JSON event to VMS-lite whenever a
 rule is triggered.
 
+## Plan Configuration and ROI
+
+`GET /api/intelligence/config` returns the current algorithm plans. Each plan is
+bound to one camera. When an operator applies a batch configuration in the VMS
+console, VMS stores one independent plan for every selected camera so it can be
+enabled, tuned, and audited independently.
+
+```json
+{
+  "id": "plan-perimeter-01",
+  "deviceId": "34020000001320000001",
+  "type": "intrusion",
+  "targetTypes": ["person", "vehicle"],
+  "confidence": 75,
+  "regionOverlap": 20,
+  "trackingFrames": 15,
+  "cooldownSeconds": 30,
+  "roi": [{"x": 92, "y": 438}, {"x": 446, "y": 112}, {"x": 831, "y": 454}],
+  "preSeconds": 10,
+  "postSeconds": 20,
+  "armed": true
+}
+```
+
+ROI points use a `1000 x 563` normalized canvas, not source-pixel coordinates.
+Map each point to the input frame before applying it in VideoPipe:
+
+```text
+frame_x = roi.x / 1000 * frame_width
+frame_y = roi.y / 563 * frame_height
+```
+
+Use `confidence`, `regionOverlap`, and `trackingFrames` in the matching
+detector/tracker/behavior nodes. Honor `cooldownSeconds` before sending another
+callback for the same rule and target.
+
 ## Callback Endpoint
 
 `POST /api/intelligence/videopipe/event`
@@ -47,6 +83,11 @@ receipt time, previous evidence hash, and a SHA-256 chain hash. The event payloa
 reduced to the analysis fields above before persistence so the callback token is not
 stored as evidence. A later record always references the prior hash, allowing the
 chain to be audited from `GET /api/intelligence/events`.
+
+The real-time alarm console shows the linked plan, camera, evidence files, and chain
+hashes, and lets an operator mark a record as acknowledged. Acknowledgement metadata
+is stored in the control configuration; the immutable event payload and evidence hash
+chain are never altered.
 
 ## Source Development
 

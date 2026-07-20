@@ -400,6 +400,9 @@ std::string_view embeddedIndexHtml() {
     .modal.player-modal {
       width: min(1200px, calc(100vw - 80px));
     }
+    .modal.analysis-plan-modal {
+      width: min(1040px, calc(100vw - 48px));
+    }
     .modal-head {
       height: 58px;
       display: flex;
@@ -1087,6 +1090,167 @@ std::string_view embeddedIndexHtml() {
       color: #667788;
       background: #f5f8fa;
     }
+    .analysis-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(380px, .82fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .analysis-panel {
+      min-width: 0;
+      background: #fff;
+      border: 1px solid var(--line);
+    }
+    .analysis-panel-head {
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 14px;
+      border-bottom: 1px solid var(--line);
+      color: #43515e;
+      font-weight: 700;
+    }
+    .analysis-panel-head .actions { margin-left: auto; }
+    .analysis-live-list {
+      max-height: 330px;
+      overflow: auto;
+    }
+    .analysis-live-item {
+      display: grid;
+      width: 100%;
+      grid-template-columns: 8px minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: center;
+      padding: 11px 14px;
+      color: inherit;
+      text-align: left;
+      background: #fff;
+      border: 0;
+      border-bottom: 1px solid #edf1f4;
+      cursor: pointer;
+    }
+    .analysis-live-item:hover { background: #f3f8fb; }
+    .analysis-live-item:last-child { border-bottom: 0; }
+    .analysis-live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--orange); }
+    .analysis-live-item.critical .analysis-live-dot { background: #d54141; }
+    .analysis-live-main { min-width: 0; }
+    .analysis-live-main b, .analysis-live-main small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .analysis-live-main b { color: #3f4e5b; font-size: 13px; }
+    .analysis-live-main small { margin-top: 3px; color: #788695; font-size: 12px; }
+    .analysis-live-time { color: #8a97a4; font-size: 11px; white-space: nowrap; }
+    .analysis-filter-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 115px 98px;
+      gap: 8px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+      background: #fafcfd;
+    }
+    .analysis-filter-row .input, .analysis-filter-row .select { width: 100%; min-width: 0; }
+    .analysis-scope {
+      display: inline-flex;
+      overflow: hidden;
+      border: 1px solid #bdcbd5;
+      border-radius: 4px;
+      vertical-align: middle;
+    }
+    .analysis-scope button {
+      min-width: 76px;
+      padding: 7px 10px;
+      color: #607180;
+      background: #fff;
+      border: 0;
+      border-right: 1px solid #bdcbd5;
+      cursor: pointer;
+    }
+    .analysis-scope button:last-child { border-right: 0; }
+    .analysis-scope button.active { color: #fff; background: #168ac4; }
+    .analysis-device-picker {
+      max-height: 126px;
+      padding: 7px 9px;
+      overflow: auto;
+      border: 1px solid #cdd7df;
+      background: #fbfcfd;
+    }
+    .analysis-device-picker label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 27px;
+      color: #4f5e6b;
+      font-size: 13px;
+      text-align: left;
+    }
+    .analysis-device-picker input { accent-color: #168ac4; }
+    .roi-editor {
+      padding: 12px;
+      background: #f6f9fb;
+      border: 1px solid #d7e0e7;
+    }
+    .roi-editor-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      color: #445563;
+      font-size: 13px;
+    }
+    .roi-editor-head small { color: #718090; }
+    .roi-stage {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      background:
+        linear-gradient(90deg, rgba(255,255,255,.08) 1px, transparent 1px) 0 0 / 10% 100%,
+        linear-gradient(rgba(255,255,255,.08) 1px, transparent 1px) 0 0 / 100% 10%,
+        linear-gradient(135deg, #304857, #172c39);
+      border: 1px solid #718594;
+      cursor: crosshair;
+    }
+    .roi-stage::before {
+      content: "LIVE";
+      position: absolute;
+      top: 10px;
+      left: 11px;
+      z-index: 1;
+      padding: 3px 6px;
+      color: #fff;
+      background: #c94242;
+      border-radius: 2px;
+      font: 700 11px/1 Arial, sans-serif;
+    }
+    .roi-stage::after {
+      content: attr(data-camera);
+      position: absolute;
+      right: 10px;
+      bottom: 8px;
+      z-index: 1;
+      color: rgba(255,255,255,.78);
+      font-size: 12px;
+      pointer-events: none;
+    }
+    .roi-stage svg { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; }
+    .roi-shape { fill: rgba(243, 103, 39, .2); stroke: #ff924f; stroke-width: 5; vector-effect: non-scaling-stroke; }
+    .roi-draft { fill: none; stroke: #7cd4ff; stroke-width: 4; stroke-dasharray: 10 8; vector-effect: non-scaling-stroke; }
+    .roi-point { fill: #fff; stroke: #ff7d37; stroke-width: 4; vector-effect: non-scaling-stroke; }
+    .roi-toolbar { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+    .roi-summary { margin-top: 8px; color: #697988; font-size: 12px; }
+    .event-detail-grid {
+      display: grid;
+      grid-template-columns: 112px minmax(0, 1fr);
+      gap: 9px 12px;
+      align-items: center;
+    }
+    .event-detail-grid dt { color: #748392; text-align: right; }
+    .event-detail-grid dd { min-width: 0; margin: 0; color: #3f4f5e; overflow-wrap: anywhere; }
+    .event-evidence { padding: 11px; background: #f7fafc; border: 1px solid #d9e3e9; }
+    .event-evidence .evidence-hash { max-width: none; }
+    @media (max-width: 1000px) {
+      .analysis-workspace, .analysis-layout { grid-template-columns: 1fr; }
+    }
     .form-panel {
       padding: 18px;
       background: #fff;
@@ -1339,16 +1503,24 @@ std::string_view embeddedIndexHtml() {
           </div>
           <div class="modal-actions"><button class="btn blue" id="analysisConfigSave" type="button">保存接入配置</button></div>
         </div>
-        <div class="toolbar">
-          <span>布控计划</span><span id="analysisPlanLabel">0 条</span>
-          <button class="btn blue" id="analysisPlanAdd" type="button">添加布控</button>
-          <button class="btn" id="analysisRefresh" type="button">刷新</button>
-          <button class="btn orange" id="analysisTestEvent" type="button">生成测试报警</button>
+        <div class="analysis-workspace">
+          <section class="analysis-panel">
+            <div class="analysis-panel-head"><span>方案管理</span><span id="analysisPlanLabel" class="analysis-status">0 条</span><div class="actions"><button class="btn blue" id="analysisPlanAdd" type="button">新建方案</button><button class="btn" id="analysisRefresh" type="button">刷新</button></div></div>
+            <div class="table-wrap" id="analysisPlanTable"></div>
+          </section>
+          <section class="analysis-panel">
+            <div class="analysis-panel-head"><span>实况监测</span><span id="analysisLiveState" class="analysis-status armed">实时</span></div>
+            <div class="analysis-filter-row">
+              <input class="input" id="analysisAlarmKeyword" placeholder="检索设备、方案或事件">
+              <select class="select" id="analysisAlarmLevel"><option value="">全部级别</option><option value="紧急">紧急</option><option value="重要">重要</option><option value="提示">提示</option></select>
+              <select class="select" id="analysisAlarmStatus"><option value="">全部状态</option><option value="未确认">待确认</option><option value="已确认">已确认</option></select>
+            </div>
+            <div class="analysis-live-list" id="analysisLiveList"></div>
+          </section>
         </div>
-        <div class="table-wrap" id="analysisPlanTable"></div>
         <div class="analysis-layout">
           <div>
-            <div class="analysis-section-title"><span>智能报警</span><span id="analysisAlarmState" class="analysis-status alert">0 条</span></div>
+            <div class="analysis-section-title"><span>实时报警记录</span><span id="analysisAlarmState" class="analysis-status alert">0 条</span><button class="btn orange" id="analysisTestEvent" type="button">生成测试报警</button></div>
             <div class="table-wrap" id="analysisAlarmTable"></div>
           </div>
           <div>
@@ -1566,23 +1738,43 @@ std::string_view embeddedIndexHtml() {
   </div>
 
   <div class="modal-backdrop" id="analysisPlanModal">
-    <section class="modal">
-      <div class="modal-head">添加智能布控<button class="modal-close" data-close="analysisPlanModal" type="button">×</button></div>
+    <section class="modal analysis-plan-modal">
+      <div class="modal-head"><span id="analysisPlanModalTitle">新建算法方案</span><button class="modal-close" data-close="analysisPlanModal" type="button">×</button></div>
       <form id="analysisPlanForm">
         <div class="form-grid">
-          <label>计划名称</label><input class="input wide-input" id="analysisPlanName" maxlength="64" placeholder="周界入侵布控" required>
-          <label>绑定设备</label><select class="select wide-input" id="analysisPlanDevice" required></select>
+          <label>配置范围</label><div class="wide-input"><div class="analysis-scope"><button class="active" data-analysis-scope="single" type="button">单相机</button><button data-analysis-scope="batch" type="button">批量相机</button></div></div>
+          <label>方案名称</label><input class="input wide-input" id="analysisPlanName" maxlength="64" placeholder="北门周界入侵" required>
+          <label id="analysisSingleDeviceLabel">绑定相机</label><select class="select wide-input" id="analysisPlanDevice" required></select>
+          <label id="analysisBatchDeviceLabel" class="hidden">批量相机</label><div id="analysisBatchDeviceRow" class="wide-input hidden"><div class="analysis-device-picker" id="analysisBatchDevicePicker"></div></div>
           <label>分析类型</label><select class="select" id="analysisPlanType"><option value="person">人员检测</option><option value="vehicle">车辆检测</option><option value="intrusion">区域入侵</option><option value="line-crossing">越界检测</option><option value="parking">违停检测</option><option value="smoke-fire">烟火检测</option><option value="face">人脸检测</option></select>
+          <label>检测对象</label><div><label style="display:inline-flex;gap:5px;align-items:center;margin-right:11px"><input id="analysisTargetPerson" type="checkbox" checked>人员</label><label style="display:inline-flex;gap:5px;align-items:center"><input id="analysisTargetVehicle" type="checkbox">车辆</label></div>
           <label>置信度阈值</label><input class="input" id="analysisPlanConfidence" type="number" min="1" max="100" value="70" required>
-          <label>布控区域</label><input class="input" id="analysisPlanZone" maxlength="64" placeholder="区域 A / 车道 1">
+          <label>区域重合率</label><input class="input" id="analysisPlanOverlap" type="number" min="1" max="100" value="20" required>
+          <label>跟踪维持(帧)</label><input class="input" id="analysisPlanTrackFrames" type="number" min="0" max="300" value="15">
+          <label>报警冷却(秒)</label><input class="input" id="analysisPlanCooldown" type="number" min="0" max="3600" value="30">
+          <label>布控区域名称</label><input class="input wide-input" id="analysisPlanZone" maxlength="64" placeholder="北门禁入区">
+          <label>ROI 防护区</label><div class="wide-input roi-editor">
+            <div class="roi-editor-head"><span>在相机画面点击创建多边形区域</span><small id="analysisRoiHint">未绘制</small></div>
+            <div class="roi-stage" id="analysisRoiStage" data-camera="请选择相机"><svg id="analysisRoiSvg" viewBox="0 0 1000 563" preserveAspectRatio="none" aria-label="ROI 区域编辑器"></svg></div>
+            <div class="roi-toolbar"><button class="btn blue" id="analysisRoiDraw" type="button">开始绘制</button><button class="btn" id="analysisRoiClose" type="button">闭合区域</button><button class="btn" id="analysisRoiUndo" type="button">撤销点位</button><button class="btn red" id="analysisRoiClear" type="button">清空区域</button><button class="btn" id="analysisRoiPreview" type="button">打开实况</button></div>
+            <div class="roi-summary" id="analysisRoiSummary">至少绘制 3 个点；保存后以归一化坐标下发至 VideoPipe。</div>
+          </div>
           <label>前置取证(秒)</label><input class="input" id="analysisPlanPre" type="number" min="0" max="300" value="10">
           <label>后置取证(秒)</label><input class="input" id="analysisPlanPost" type="number" min="0" max="300" value="20">
         </div>
         <div class="modal-actions">
           <button class="btn ghost" data-close="analysisPlanModal" type="button">取消</button>
-          <button class="btn blue" type="submit">保存布控</button>
+          <button class="btn blue" type="submit">保存方案</button>
         </div>
       </form>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="analysisEventModal">
+    <section class="modal">
+      <div class="modal-head">报警与证据详情<button class="modal-close" data-close="analysisEventModal" type="button">×</button></div>
+      <div class="detail-grid" id="analysisEventDetail"></div>
+      <div class="modal-actions"><button class="btn blue" id="analysisEventAcknowledge" type="button">确认报警</button><button class="btn ghost" data-close="analysisEventModal" type="button">关闭</button></div>
     </section>
   </div>
 
@@ -1670,7 +1862,8 @@ std::string_view embeddedIndexHtml() {
       runtimePath: '',
       modelRoot: '',
       callbackToken: '',
-      plans: []
+      plans: [],
+      acknowledgements: {}
     };
     const defaultUsers = [
       { username: 'admin', role: '管理员', status: '启用', lastLogin: '本机控制台' },
@@ -1702,6 +1895,8 @@ std::string_view embeddedIndexHtml() {
     let mapDrag = null;
     let mapPan = null;
     let mapSuppressClick = false;
+    let analysisPlanEditor = { mode: 'create', scope: 'single', planId: '', roi: [], drawing: false };
+    let analysisSelectedEventId = '';
 
     function loadJson(key, fallback) {
       try {
@@ -2765,23 +2960,39 @@ std::string_view embeddedIndexHtml() {
     function normalizeIntelligence(value) {
       const raw = value && typeof value === 'object' ? value : {};
       const toBoolean = input => input === true || input === 1 || input === '1' || input === 'true';
+      const bounded = (input, fallback, min, max) => Math.max(min, Math.min(max, Number(input) || fallback));
+      const roi = input => Array.isArray(input) ? input.slice(0, 32).map(point => ({
+        x: Math.round(bounded(point?.x ?? point?.[0], 0, 0, 1000)),
+        y: Math.round(bounded(point?.y ?? point?.[1], 0, 0, 563))
+      })) : [];
+      const acknowledgements = raw.acknowledgements && typeof raw.acknowledgements === 'object'
+        ? Object.fromEntries(Object.entries(raw.acknowledgements).slice(-500).map(([id, item]) => [String(id).slice(0, 96), {
+          time: Math.max(0, Number(item?.time) || 0), user: String(item?.user || 'guest').slice(0, 64)
+        }])) : {};
       const plans = Array.isArray(raw.plans) ? raw.plans.slice(0, 64).map((plan, index) => ({
         id: String(plan?.id || `plan-${index + 1}`).slice(0, 64),
         name: String(plan?.name || `布控计划 ${index + 1}`).slice(0, 64),
         deviceId: String(plan?.deviceId || '').slice(0, 64),
         type: String(plan?.type || 'person').slice(0, 32),
         zone: String(plan?.zone || '').slice(0, 64),
-        confidence: Math.max(1, Math.min(100, Number(plan?.confidence) || 70)),
-        preSeconds: Math.max(0, Math.min(300, Number(plan?.preSeconds) || 0)),
-        postSeconds: Math.max(0, Math.min(300, Number(plan?.postSeconds) || 0)),
-        armed: toBoolean(plan?.armed)
+        targetTypes: Array.isArray(plan?.targetTypes) ? plan.targetTypes.filter(item => ['person', 'vehicle'].includes(item)).slice(0, 2) : [plan?.type === 'vehicle' ? 'vehicle' : 'person'],
+        confidence: bounded(plan?.confidence, 70, 1, 100),
+        regionOverlap: bounded(plan?.regionOverlap, 20, 1, 100),
+        trackingFrames: Math.round(bounded(plan?.trackingFrames, 15, 0, 300)),
+        cooldownSeconds: Math.round(bounded(plan?.cooldownSeconds, 30, 0, 3600)),
+        roi: roi(plan?.roi),
+        preSeconds: Math.round(bounded(plan?.preSeconds, 0, 0, 300)),
+        postSeconds: Math.round(bounded(plan?.postSeconds, 0, 0, 300)),
+        armed: toBoolean(plan?.armed),
+        updatedAt: Math.max(0, Number(plan?.updatedAt) || 0)
       })) : [];
       return {
         enabled: toBoolean(raw.enabled),
         runtimePath: String(raw.runtimePath || '').slice(0, 256),
         modelRoot: String(raw.modelRoot || '').slice(0, 256),
         callbackToken: String(raw.callbackToken || '').slice(0, 128),
-        plans
+        plans,
+        acknowledgements
       };
     }
 
@@ -2825,14 +3036,132 @@ std::string_view embeddedIndexHtml() {
       $('analysisCallbackUrl').value = `${window.location.origin}/api/intelligence/videopipe/event`;
     }
 
-    function fillAnalysisPlanDevices() {
+    function fillAnalysisPlanDevices(selected = []) {
       const select = $('analysisPlanDevice');
+      const selectedIds = new Set(selected);
       if (!state.devices.length) {
         select.innerHTML = '<option value="">暂无可用设备</option>';
+        $('analysisBatchDevicePicker').innerHTML = '<span class="offline">暂无可用设备</span>';
         return false;
       }
       select.innerHTML = state.devices.map(device => `<option value="${attr(device.deviceId)}">${esc(device.name || device.deviceId)} · ${esc(device.deviceId)}</option>`).join('');
+      if (selected[0]) select.value = selected[0];
+      $('analysisBatchDevicePicker').innerHTML = state.devices.map(device => `<label><input data-analysis-batch-device="${attr(device.deviceId)}" type="checkbox" ${selectedIds.has(device.deviceId) ? 'checked' : ''}>${esc(device.name || device.deviceId)} <small>${esc(device.deviceId)}</small></label>`).join('');
       return true;
+    }
+
+    function analysisEditorDeviceId() {
+      if (analysisPlanEditor.scope === 'batch') {
+        return document.querySelector('[data-analysis-batch-device]:checked')?.dataset.analysisBatchDevice || '';
+      }
+      return $('analysisPlanDevice').value || '';
+    }
+
+    function updateAnalysisRoiCamera() {
+      const deviceId = analysisEditorDeviceId();
+      const device = state.devices.find(item => item.deviceId === deviceId);
+      $('analysisRoiStage').dataset.camera = device ? (device.name || device.deviceId) : '请选择相机';
+    }
+
+    function renderAnalysisRoi() {
+      const points = analysisPlanEditor.roi || [];
+      const list = points.map(point => `${point.x},${point.y}`).join(' ');
+      const shape = points.length >= 3 && !analysisPlanEditor.drawing
+        ? `<polygon class="roi-shape" points="${list}"></polygon>`
+        : points.length ? `<polyline class="roi-draft" points="${list}"></polyline>` : '';
+      const markers = points.map((point, index) => `<circle class="roi-point" cx="${point.x}" cy="${point.y}" r="10"></circle><text x="${point.x + 14}" y="${point.y - 13}" fill="#fff" font-size="28">${index + 1}</text>`).join('');
+      $('analysisRoiSvg').innerHTML = shape + markers;
+      $('analysisRoiHint').textContent = points.length < 3 ? `已绘制 ${points.length} 点，还需 ${3 - points.length} 点` : (analysisPlanEditor.drawing ? `绘制中 · ${points.length} 点` : `ROI 已闭合 · ${points.length} 点`);
+      $('analysisRoiSummary').textContent = points.length >= 3
+        ? `已保存 ${points.length} 个顶点，坐标以 1000 × 563 归一化画布表示。`
+        : '至少绘制 3 个点；保存后以归一化坐标下发至 VideoPipe。';
+      $('analysisRoiDraw').textContent = analysisPlanEditor.drawing ? '绘制中' : '开始绘制';
+      updateAnalysisRoiCamera();
+    }
+
+    function setAnalysisScope(scope) {
+      const allowed = scope === 'batch' && analysisPlanEditor.mode !== 'edit' ? 'batch' : 'single';
+      analysisPlanEditor.scope = allowed;
+      document.querySelectorAll('[data-analysis-scope]').forEach(button => {
+        button.classList.toggle('active', button.dataset.analysisScope === allowed);
+        button.disabled = analysisPlanEditor.mode === 'edit' && button.dataset.analysisScope === 'batch';
+      });
+      $('analysisSingleDeviceLabel').classList.toggle('hidden', allowed === 'batch');
+      $('analysisPlanDevice').classList.toggle('hidden', allowed === 'batch');
+      $('analysisPlanDevice').required = allowed === 'single';
+      $('analysisBatchDeviceLabel').classList.toggle('hidden', allowed !== 'batch');
+      $('analysisBatchDeviceRow').classList.toggle('hidden', allowed !== 'batch');
+      renderAnalysisRoi();
+    }
+
+    function openAnalysisPlanEditor(plan = null) {
+      const editing = Boolean(plan);
+      analysisPlanEditor = {
+        mode: editing ? 'edit' : 'create',
+        scope: 'single',
+        planId: plan?.id || '',
+        roi: (plan?.roi || []).map(point => ({ x: point.x, y: point.y })),
+        drawing: false
+      };
+      $('analysisPlanModalTitle').textContent = editing ? '编辑算法方案' : '新建算法方案';
+      fillAnalysisPlanDevices(plan?.deviceId ? [plan.deviceId] : []);
+      $('analysisPlanName').value = plan?.name || '';
+      $('analysisPlanType').value = plan?.type || 'intrusion';
+      $('analysisTargetPerson').checked = (plan?.targetTypes || ['person']).includes('person');
+      $('analysisTargetVehicle').checked = (plan?.targetTypes || []).includes('vehicle');
+      $('analysisPlanConfidence').value = plan?.confidence ?? 70;
+      $('analysisPlanOverlap').value = plan?.regionOverlap ?? 20;
+      $('analysisPlanTrackFrames').value = plan?.trackingFrames ?? 15;
+      $('analysisPlanCooldown').value = plan?.cooldownSeconds ?? 30;
+      $('analysisPlanZone').value = plan?.zone || '';
+      $('analysisPlanPre').value = plan?.preSeconds ?? 10;
+      $('analysisPlanPost').value = plan?.postSeconds ?? 20;
+      setAnalysisScope('single');
+      openModal('analysisPlanModal');
+    }
+
+    function analysisPlanName(planId) {
+      return state.intelligence.plans.find(plan => plan.id === planId)?.name || planId || '未关联方案';
+    }
+
+    function analysisEventAcknowledgement(event) {
+      return state.intelligence.acknowledgements?.[event.id] || null;
+    }
+
+    function filteredIntelligenceEvents() {
+      const keyword = $('analysisAlarmKeyword').value.trim().toLowerCase();
+      const level = $('analysisAlarmLevel').value;
+      const status = $('analysisAlarmStatus').value;
+      return state.intelligenceEvents.filter(event => {
+        const acknowledged = analysisEventAcknowledgement(event) ? '已确认' : '未确认';
+        const device = state.devices.find(item => item.deviceId === event.deviceId);
+        const haystack = `${event.deviceId || ''} ${device?.name || ''} ${analysisPlanName(event.planId)} ${event.type || ''} ${event.description || ''}`.toLowerCase();
+        return (!keyword || haystack.includes(keyword)) && (!level || event.level === level) && (!status || status === acknowledged);
+      });
+    }
+
+    function openAnalysisEvent(event) {
+      if (!event) return;
+      analysisSelectedEventId = event.id;
+      const plan = state.intelligence.plans.find(item => item.id === event.planId);
+      const device = state.devices.find(item => item.deviceId === event.deviceId);
+      const acknowledgement = analysisEventAcknowledgement(event);
+      const evidence = [event.snapshotUrl ? `<a class="link-text" href="${attr(event.snapshotUrl)}" target="_blank" rel="noreferrer">查看触发截图</a>` : '未提供截图', event.clipUrl ? `<a class="link-text" href="${attr(event.clipUrl)}" target="_blank" rel="noreferrer">查看取证片段</a>` : '未提供录像'].join('　');
+      $('analysisEventDetail').innerHTML = `<div class="event-detail-grid"><dt>报警编号</dt><dd>${esc(event.id || '-')}</dd><dt>报警状态</dt><dd><span class="analysis-status ${acknowledgement ? 'armed' : 'alert'}">${acknowledgement ? `已确认 · ${fmtTime(acknowledgement.time)}` : '待确认'}</span></dd><dt>触发时间</dt><dd>${fmtTime(event.time)}</dd><dt>相机 / 方案</dt><dd>${esc(device?.name || event.deviceId || '-')} / ${esc(plan?.name || event.planId || '-')}</dd><dt>事件内容</dt><dd><span class="analysis-type">${esc(analysisTypeLabel(event.type))}</span> ${esc(event.description || '-')} · ${Number(event.confidence) || 0}%</dd><dt>ROI / 取证</dt><dd>${plan?.roi?.length >= 3 ? `${plan.roi.length} 点 ROI` : '未绑定 ROI'} · 前 ${plan?.preSeconds ?? 0}s / 后 ${plan?.postSeconds ?? 0}s</dd><dt>证据文件</dt><dd>${evidence}</dd><dt>证据链</dt><dd><div class="event-evidence"><div>当前：<span class="evidence-hash" title="${attr(event.chainHash || '')}">${esc(event.chainHash || '-')}</span></div><div>前序：<span class="evidence-hash" title="${attr(event.prevHash || '')}">${esc(event.prevHash || '链起点')}</span></div><div style="margin-top:7px;color:#70808e;font-size:12px">来源：${esc(event.source || '-')} · SHA-256 不可篡改链</div></div></dd></div>`;
+      $('analysisEventAcknowledge').disabled = Boolean(acknowledgement);
+      $('analysisEventAcknowledge').textContent = acknowledgement ? '已确认' : '确认报警';
+      openModal('analysisEventModal');
+    }
+
+    async function acknowledgeAnalysisEvent(eventId) {
+      const event = state.intelligenceEvents.find(item => item.id === eventId);
+      if (!event || analysisEventAcknowledgement(event)) return;
+      state.intelligence.acknowledgements = { ...state.intelligence.acknowledgements, [event.id]: { time: Math.floor(Date.now() / 1000), user: 'guest' } };
+      if (await saveIntelligence({ silent: true })) {
+        addLog('INFO', '确认智能报警', event.id);
+        show('报警已确认，原始证据链未被修改');
+        openAnalysisEvent(event);
+      }
     }
 
     function renderIntelligence() {
@@ -2841,36 +3170,50 @@ std::string_view embeddedIndexHtml() {
       const plans = config.plans;
       const armed = plans.filter(plan => plan.armed).length;
       const events = state.intelligenceEvents;
+      const visibleEvents = filteredIntelligenceEvents();
+      const pending = events.filter(event => !analysisEventAcknowledgement(event)).length;
       const runtimeReady = config.enabled && Boolean(config.runtimePath) && Boolean(config.modelRoot);
       $('analysisPlanCount').textContent = plans.length;
       $('analysisArmedCount').textContent = armed;
-      $('analysisAlarmCount').textContent = events.length;
+      $('analysisAlarmCount').textContent = pending;
       $('analysisEvidenceCount').textContent = events.length;
       $('analysisPlanLabel').textContent = `${plans.length} 条`;
       $('analysisRuntimeState').textContent = runtimeReady ? '已配置' : (config.enabled ? '待配置' : '未启用');
       $('analysisRuntimeState').className = `analysis-status ${runtimeReady ? 'armed' : ''}`;
+      $('analysisLiveState').textContent = runtimeReady ? `实时 · ${pending} 待确认` : '等待接入';
+      $('analysisLiveState').className = `analysis-status ${runtimeReady ? 'armed' : ''}`;
 
       if (!plans.length) {
-        $('analysisPlanTable').innerHTML = '<div class="empty">暂无布控计划</div>';
+        $('analysisPlanTable').innerHTML = '<div class="empty">暂无算法方案，请新建单相机或批量相机方案</div>';
       } else {
-        $('analysisPlanTable').innerHTML = `<table><thead><tr><th>计划名称</th><th>设备</th><th>分析类型</th><th>区域</th><th>阈值</th><th>取证</th><th>状态</th><th>操作</th></tr></thead><tbody>${plans.map(plan => {
+        $('analysisPlanTable').innerHTML = `<table><thead><tr><th>方案</th><th>相机</th><th>算法</th><th>ROI</th><th>关键参数</th><th>取证</th><th>状态</th><th>操作</th></tr></thead><tbody>${plans.map(plan => {
           const device = state.devices.find(item => item.deviceId === plan.deviceId);
-          return `<tr><td>${esc(plan.name)}</td><td>${esc(device?.name || plan.deviceId || '-')}</td><td><span class="analysis-type">${esc(analysisTypeLabel(plan.type))}</span></td><td>${esc(plan.zone || '-')}</td><td>${plan.confidence}%</td><td>${plan.preSeconds}s / ${plan.postSeconds}s</td><td><span class="analysis-status ${plan.armed ? 'armed' : ''}">${plan.armed ? '布控中' : '已停用'}</span></td><td><div class="actions"><button class="btn ${plan.armed ? '' : 'blue'}" data-analysis-plan="toggle" data-id="${attr(plan.id)}" type="button">${plan.armed ? '撤防' : '布控'}</button><button class="btn red" data-analysis-plan="delete" data-id="${attr(plan.id)}" type="button">删除</button></div></td></tr>`;
+          const target = plan.targetTypes.map(item => item === 'vehicle' ? '车' : '人').join('/');
+          return `<tr><td>${esc(plan.name)}<br><small>${esc(plan.zone || '未命名区域')}</small></td><td>${esc(device?.name || plan.deviceId || '-')}</td><td><span class="analysis-type">${esc(analysisTypeLabel(plan.type))}</span><br><small>${esc(target || '人')}</small></td><td>${plan.roi.length >= 3 ? `<span class="online">${plan.roi.length} 点区域</span>` : '<span class="offline">未绘制</span>'}</td><td>${plan.confidence}% 置信 · ${plan.regionOverlap}% 重合<br><small>${plan.trackingFrames} 帧跟踪 / ${plan.cooldownSeconds}s 冷却</small></td><td>前 ${plan.preSeconds}s / 后 ${plan.postSeconds}s</td><td><span class="analysis-status ${plan.armed ? 'armed' : ''}">${plan.armed ? '布控中' : '已停用'}</span></td><td><div class="actions"><button class="btn" data-analysis-plan="edit" data-id="${attr(plan.id)}" type="button">编辑</button><button class="btn ${plan.armed ? '' : 'blue'}" data-analysis-plan="toggle" data-id="${attr(plan.id)}" type="button">${plan.armed ? '撤防' : '布控'}</button><button class="btn red" data-analysis-plan="delete" data-id="${attr(plan.id)}" type="button">删除</button></div></td></tr>`;
         }).join('')}</tbody></table>`;
       }
 
-      $('analysisAlarmState').textContent = `${events.length} 条`;
-      if (!events.length) {
+      const liveEvents = visibleEvents.slice(0, 8);
+      $('analysisLiveList').innerHTML = liveEvents.length ? liveEvents.map(event => {
+        const device = state.devices.find(item => item.deviceId === event.deviceId);
+        const critical = event.level === '紧急';
+        return `<button class="analysis-live-item ${critical ? 'critical' : ''}" data-analysis-event="${attr(event.id)}" type="button"><span class="analysis-live-dot"></span><span class="analysis-live-main"><b>${esc(device?.name || event.deviceId || '-')} · ${esc(analysisTypeLabel(event.type))}</b><small>${esc(event.description || analysisPlanName(event.planId))}</small></span><span class="analysis-live-time">${fmtTime(event.time)}</span></button>`;
+      }).join('') : '<div class="empty">没有符合筛选条件的实时报警</div>';
+
+      $('analysisAlarmState').textContent = `${visibleEvents.length} 条`;
+      $('analysisEvidenceState').textContent = `SHA-256 · ${visibleEvents.length} 条`;
+      if (!visibleEvents.length) {
         $('analysisAlarmTable').innerHTML = '<div class="empty">暂无智能报警</div>';
         $('analysisEvidenceTable').innerHTML = '<div class="empty">暂无证据链记录</div>';
         return;
       }
-      $('analysisAlarmTable').innerHTML = `<table><thead><tr><th>时间</th><th>级别</th><th>设备</th><th>事件</th><th>置信度</th><th>证据</th></tr></thead><tbody>${events.map(event => {
+      $('analysisAlarmTable').innerHTML = `<table><thead><tr><th>时间</th><th>状态</th><th>级别</th><th>设备 / 方案</th><th>事件</th><th>置信度</th><th>取证</th><th>操作</th></tr></thead><tbody>${visibleEvents.map(event => {
         const device = state.devices.find(item => item.deviceId === event.deviceId);
+        const acknowledged = analysisEventAcknowledgement(event);
         const links = [event.snapshotUrl ? `<a class="link-text" href="${attr(event.snapshotUrl)}" target="_blank" rel="noreferrer">截图</a>` : '', event.clipUrl ? `<a class="link-text" href="${attr(event.clipUrl)}" target="_blank" rel="noreferrer">片段</a>` : ''].filter(Boolean).join(' ');
-        return `<tr><td>${fmtTime(event.time)}</td><td>${esc(event.level || '重要')}</td><td>${esc(device?.name || event.deviceId || '-')}</td><td><span class="analysis-type">${esc(analysisTypeLabel(event.type))}</span><br><small>${esc(event.description || '-')}</small></td><td>${Number(event.confidence) || 0}%</td><td>${links || '<span class="offline">待归档</span>'}</td></tr>`;
+        return `<tr><td>${fmtTime(event.time)}</td><td><span class="analysis-status ${acknowledged ? 'armed' : 'alert'}">${acknowledged ? '已确认' : '待确认'}</span></td><td>${esc(event.level || '重要')}</td><td>${esc(device?.name || event.deviceId || '-')}<br><small>${esc(analysisPlanName(event.planId))}</small></td><td><span class="analysis-type">${esc(analysisTypeLabel(event.type))}</span><br><small>${esc(event.description || '-')}</small></td><td>${Number(event.confidence) || 0}%</td><td>${links || '<span class="offline">待归档</span>'}</td><td><div class="actions"><button class="btn" data-analysis-event="${attr(event.id)}" type="button">详情</button>${acknowledged ? '' : `<button class="btn blue" data-analysis-ack="${attr(event.id)}" type="button">确认</button>`}</div></td></tr>`;
       }).join('')}</tbody></table>`;
-      $('analysisEvidenceTable').innerHTML = `<table><thead><tr><th>证据编号</th><th>来源</th><th>链哈希</th><th>前序</th></tr></thead><tbody>${events.map(event => `<tr><td>${esc(event.id || '-')}</td><td>${esc(event.source || '-')}</td><td><span class="evidence-hash" title="${attr(event.chainHash || '')}">${esc(event.chainHash || '-')}</span></td><td><span class="evidence-hash" title="${attr(event.prevHash || '')}">${esc(event.prevHash || '链起点')}</span></td></tr>`).join('')}</tbody></table>`;
+      $('analysisEvidenceTable').innerHTML = `<table><thead><tr><th>证据编号</th><th>来源</th><th>链哈希</th><th>前序哈希</th></tr></thead><tbody>${visibleEvents.map(event => `<tr><td>${esc(event.id || '-')}</td><td>${esc(event.source || '-')}</td><td><span class="evidence-hash" title="${attr(event.chainHash || '')}">${esc(event.chainHash || '-')}</span></td><td><span class="evidence-hash" title="${attr(event.prevHash || '')}">${esc(event.prevHash || '链起点')}</span></td></tr>`).join('')}</tbody></table>`;
     }
 
     function renderCloud() {
@@ -3459,32 +3802,101 @@ std::string_view embeddedIndexHtml() {
         show('请先添加可用视频设备');
         return;
       }
-      $('analysisPlanForm').reset();
-      $('analysisPlanConfidence').value = '70';
-      $('analysisPlanPre').value = '10';
-      $('analysisPlanPost').value = '20';
-      openModal('analysisPlanModal');
+      openAnalysisPlanEditor();
+    });
+    document.querySelectorAll('[data-analysis-scope]').forEach(button => {
+      button.addEventListener('click', () => setAnalysisScope(button.dataset.analysisScope));
+    });
+    $('analysisPlanDevice').addEventListener('change', updateAnalysisRoiCamera);
+    $('analysisBatchDevicePicker').addEventListener('change', updateAnalysisRoiCamera);
+    $('analysisRoiDraw').addEventListener('click', () => {
+      analysisPlanEditor.drawing = !analysisPlanEditor.drawing;
+      renderAnalysisRoi();
+      show(analysisPlanEditor.drawing ? '请在画面中依次点击 ROI 顶点' : '已暂停 ROI 绘制');
+    });
+    $('analysisRoiClose').addEventListener('click', () => {
+      if (analysisPlanEditor.roi.length < 3) { show('ROI 至少需要 3 个顶点'); return; }
+      analysisPlanEditor.drawing = false;
+      renderAnalysisRoi();
+      show('ROI 已闭合');
+    });
+    $('analysisRoiUndo').addEventListener('click', () => {
+      analysisPlanEditor.roi.pop();
+      analysisPlanEditor.drawing = analysisPlanEditor.roi.length > 0;
+      renderAnalysisRoi();
+    });
+    $('analysisRoiClear').addEventListener('click', () => {
+      analysisPlanEditor.roi = [];
+      analysisPlanEditor.drawing = false;
+      renderAnalysisRoi();
+    });
+    $('analysisRoiStage').addEventListener('click', event => {
+      if (!analysisPlanEditor.drawing) { show('请先点击“开始绘制”'); return; }
+      const rect = $('analysisRoiStage').getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      analysisPlanEditor.roi.push({
+        x: Math.max(0, Math.min(1000, Math.round((event.clientX - rect.left) / rect.width * 1000))),
+        y: Math.max(0, Math.min(563, Math.round((event.clientY - rect.top) / rect.height * 563)))
+      });
+      renderAnalysisRoi();
+    });
+    $('analysisRoiPreview').addEventListener('click', () => {
+      const deviceId = analysisEditorDeviceId();
+      const device = state.devices.find(item => item.deviceId === deviceId);
+      if (!device) { show('请先选择相机'); return; }
+      const stream = streamForDevice(deviceId);
+      stream ? preview(stream, device, (state.config.defaultProtocol || 'HLS').toLowerCase()) : playDevice(deviceId);
     });
     $('analysisPlanForm').addEventListener('submit', async event => {
       event.preventDefault();
-      const deviceId = $('analysisPlanDevice').value;
-      if (!deviceId) { show('请选择布控设备'); return; }
-      const plan = {
-        id: `plan-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        name: $('analysisPlanName').value.trim(),
-        deviceId,
+      const selectedIds = analysisPlanEditor.scope === 'batch'
+        ? [...document.querySelectorAll('[data-analysis-batch-device]:checked')].map(input => input.dataset.analysisBatchDevice)
+        : [$('analysisPlanDevice').value].filter(Boolean);
+      if (!selectedIds.length) { show('请选择需要配置的相机'); return; }
+      if (analysisPlanEditor.roi.length < 3) { show('请绘制至少 3 个顶点的 ROI 防护区'); return; }
+      const targetTypes = [
+        $('analysisTargetPerson').checked ? 'person' : '',
+        $('analysisTargetVehicle').checked ? 'vehicle' : ''
+      ].filter(Boolean);
+      if (!targetTypes.length) { show('请至少选择一种检测对象'); return; }
+      const baseName = $('analysisPlanName').value.trim();
+      if (!baseName) { show('请输入方案名称'); return; }
+      const basePlan = {
         type: $('analysisPlanType').value,
         zone: $('analysisPlanZone').value.trim(),
+        targetTypes,
         confidence: Number($('analysisPlanConfidence').value),
+        regionOverlap: Number($('analysisPlanOverlap').value),
+        trackingFrames: Number($('analysisPlanTrackFrames').value),
+        cooldownSeconds: Number($('analysisPlanCooldown').value),
+        roi: analysisPlanEditor.roi.map(point => ({ x: point.x, y: point.y })),
         preSeconds: Number($('analysisPlanPre').value),
         postSeconds: Number($('analysisPlanPost').value),
-        armed: true
+        updatedAt: Date.now()
       };
-      if (!plan.name) { show('请输入布控计划名称'); return; }
-      state.intelligence.plans.push(plan);
+      if (analysisPlanEditor.mode === 'edit') {
+        const index = state.intelligence.plans.findIndex(plan => plan.id === analysisPlanEditor.planId);
+        if (index < 0) { show('方案不存在或已删除'); return; }
+        const existing = state.intelligence.plans[index];
+        state.intelligence.plans[index] = { ...existing, ...basePlan, name: baseName, deviceId: selectedIds[0], armed: existing.armed };
+      } else {
+        const timestamp = Date.now();
+        const newPlans = selectedIds.map((deviceId, index) => {
+          const device = state.devices.find(item => item.deviceId === deviceId);
+          return {
+            ...basePlan,
+            id: `plan-${timestamp}-${index}-${Math.random().toString(36).slice(2, 7)}`,
+            name: selectedIds.length > 1 ? `${baseName} · ${device?.name || deviceId}`.slice(0, 64) : baseName,
+            deviceId,
+            armed: true
+          };
+        });
+        state.intelligence.plans.push(...newPlans);
+      }
       if (await saveIntelligence()) {
-        addLog('INFO', '添加智能布控', plan.name);
+        addLog('INFO', analysisPlanEditor.mode === 'edit' ? '更新算法方案' : '创建算法方案', baseName);
         closeModal('analysisPlanModal');
+        show(analysisPlanEditor.mode === 'edit' ? '算法方案已更新' : `已创建 ${selectedIds.length} 个相机方案`);
       }
     });
     $('analysisPlanTable').addEventListener('click', async event => {
@@ -3492,6 +3904,10 @@ std::string_view embeddedIndexHtml() {
       if (!button) return;
       const plan = state.intelligence.plans.find(item => item.id === button.dataset.id);
       if (!plan) return;
+      if (button.dataset.analysisPlan === 'edit') {
+        openAnalysisPlanEditor(plan);
+        return;
+      }
       if (button.dataset.analysisPlan === 'toggle') {
         plan.armed = !plan.armed;
         if (await saveIntelligence({ silent: true })) {
@@ -3509,6 +3925,20 @@ std::string_view embeddedIndexHtml() {
       }
     });
     $('analysisRefresh').addEventListener('click', () => loadIntelligence());
+    $('analysisAlarmKeyword').addEventListener('input', renderIntelligence);
+    $('analysisAlarmLevel').addEventListener('change', renderIntelligence);
+    $('analysisAlarmStatus').addEventListener('change', renderIntelligence);
+    $('analysisLiveList').addEventListener('click', event => {
+      const item = event.target.closest('[data-analysis-event]');
+      if (item) openAnalysisEvent(state.intelligenceEvents.find(record => record.id === item.dataset.analysisEvent));
+    });
+    $('analysisAlarmTable').addEventListener('click', event => {
+      const detail = event.target.closest('[data-analysis-event]');
+      const acknowledge = event.target.closest('[data-analysis-ack]');
+      if (detail) openAnalysisEvent(state.intelligenceEvents.find(record => record.id === detail.dataset.analysisEvent));
+      if (acknowledge) acknowledgeAnalysisEvent(acknowledge.dataset.analysisAck);
+    });
+    $('analysisEventAcknowledge').addEventListener('click', () => acknowledgeAnalysisEvent(analysisSelectedEventId));
     $('analysisTestEvent').addEventListener('click', async () => {
       const plan = state.intelligence.plans.find(item => item.armed) || state.intelligence.plans[0];
       if (!plan) { show('请先创建布控计划'); return; }
