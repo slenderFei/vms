@@ -67,14 +67,20 @@ token is non-empty, the same value must be supplied in the JSON payload.
   "level": "重要",
   "confidence": 93,
   "description": "人员进入周界区域",
-  "snapshotUrl": "https://analysis-host/evidence/20260717/frame.jpg",
-  "clipUrl": "https://analysis-host/evidence/20260717/clip.mp4"
+  "triggerSnapshotUrl": "https://analysis-host/evidence/20260717/trigger.jpg",
+  "recoverySnapshotUrl": "https://analysis-host/evidence/20260717/recovery.jpg",
+  "videoUrl": "https://analysis-host/evidence/20260717/record.mp4",
+  "recoveryTime": 1784516940,
+  "status": "recovered"
 }
 ```
 
 `type` is free-form. The VMS console provides standard values such as `person`,
 `vehicle`, `intrusion`, `line-crossing`, `parking`, `smoke-fire`, and `face`.
-Confidence is normalized to the 0-100 range.
+Confidence is normalized to the 0-100 range. `snapshotUrl` and `clipUrl` remain
+accepted as backward-compatible aliases for `triggerSnapshotUrl` and `videoUrl`.
+Use `status: "triggered"` for an active event, or send the recovery fields with
+`status: "recovered"` once the rule is cleared.
 
 ## Evidence Chain
 
@@ -84,10 +90,11 @@ reduced to the analysis fields above before persistence so the callback token is
 stored as evidence. A later record always references the prior hash, allowing the
 chain to be audited from `GET /api/intelligence/events`.
 
-The real-time alarm console shows the linked plan, camera, evidence files, and chain
-hashes, and lets an operator mark a record as acknowledged. Acknowledgement metadata
-is stored in the control configuration; the immutable event payload and evidence hash
-chain are never altered.
+The intelligent analysis page provides a live monitoring view and a searchable
+historical backtracking view. Both show the linked plan, camera, trigger image,
+recovery image, video record, and chain hashes. Acknowledgement metadata is stored in
+the control configuration; the immutable event payload and evidence hash chain are
+never altered.
 
 ## Source Development
 

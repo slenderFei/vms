@@ -478,8 +478,23 @@ bool appendIntelligenceEvent(const ConfigManager& config,
     const std::string type = jsonStringField(body, "type").empty() ? "custom" : jsonStringField(body, "type");
     const std::string level = jsonStringField(body, "level").empty() ? "重要" : jsonStringField(body, "level");
     const std::string description = jsonStringField(body, "description");
-    const std::string snapshot_url = jsonStringField(body, "snapshotUrl");
-    const std::string clip_url = jsonStringField(body, "clipUrl");
+    const std::string trigger_snapshot_url = [&body] {
+        const std::string value = jsonStringField(body, "triggerSnapshotUrl");
+        return value.empty() ? jsonStringField(body, "snapshotUrl") : value;
+    }();
+    const std::string recovery_snapshot_url = jsonStringField(body, "recoverySnapshotUrl");
+    const std::string video_url = [&body] {
+        const std::string value = jsonStringField(body, "videoUrl");
+        return value.empty() ? jsonStringField(body, "clipUrl") : value;
+    }();
+    int recovery_time = jsonIntField(body, "recoveryTime", 0);
+    if (recovery_time <= 0) {
+        recovery_time = jsonIntField(body, "recoverTime", 0);
+    }
+    std::string event_status = jsonStringField(body, "status");
+    if (event_status != "recovered" && event_status != "triggered") {
+        event_status = recovery_time > 0 || !recovery_snapshot_url.empty() ? "recovered" : "triggered";
+    }
     const int confidence = std::clamp(jsonIntField(body, "confidence", 0), 0, 100);
     const std::int64_t now = unixTime();
     const std::string event_id = "EV-" + std::to_string(now) + "-" + makeRandomToken(4);
@@ -493,7 +508,9 @@ bool appendIntelligenceEvent(const ConfigManager& config,
     const std::string previous_hash = lastEvidenceHash(file_path);
     const std::string canonical = std::string(source) + "|" + event_id + "|" + std::to_string(now) + "|" +
                                   plan_id + "|" + device_id + "|" + type + "|" + level + "|" +
-                                  std::to_string(confidence) + "|" + description + "|" + snapshot_url + "|" + clip_url + "|" + previous_hash;
+                                  std::to_string(confidence) + "|" + description + "|" + trigger_snapshot_url + "|" +
+                                  recovery_snapshot_url + "|" + video_url + "|" + std::to_string(recovery_time) + "|" +
+                                  event_status + "|" + previous_hash;
     const std::string chain_hash = sha256Hex(canonical);
 
     std::ostringstream json;
@@ -506,8 +523,13 @@ bool appendIntelligenceEvent(const ConfigManager& config,
          << "\"level\":\"" << jsonEscape(level) << "\","
          << "\"confidence\":" << confidence << ','
          << "\"description\":\"" << jsonEscape(description) << "\","
-         << "\"snapshotUrl\":\"" << jsonEscape(snapshot_url) << "\","
-         << "\"clipUrl\":\"" << jsonEscape(clip_url) << "\","
+         << "\"triggerSnapshotUrl\":\"" << jsonEscape(trigger_snapshot_url) << "\","
+         << "\"recoverySnapshotUrl\":\"" << jsonEscape(recovery_snapshot_url) << "\","
+         << "\"videoUrl\":\"" << jsonEscape(video_url) << "\","
+         << "\"recoveryTime\":" << recovery_time << ','
+         << "\"status\":\"" << event_status << "\","
+         << "\"snapshotUrl\":\"" << jsonEscape(trigger_snapshot_url) << "\","
+         << "\"clipUrl\":\"" << jsonEscape(video_url) << "\","
          << "\"prevHash\":\"" << jsonEscape(previous_hash) << "\","
          << "\"chainHash\":\"" << chain_hash << "\"}";
     event_json = json.str();
