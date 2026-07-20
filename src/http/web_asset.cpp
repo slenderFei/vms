@@ -1495,10 +1495,6 @@ std::string_view embeddedIndexHtml() {
           <div class="module-stat"><span>关联相机</span><b id="analysisPlanDeviceCount">0</b></div>
         </div>
         <section class="analysis-panel" style="margin-top:8px">
-          <div class="analysis-panel-head"><span>布控看板</span><span id="analysisBoardState" class="analysis-status">方案摘要</span></div>
-          <div class="table-wrap" id="analysisBoard"></div>
-        </section>
-        <section class="analysis-panel" style="margin-top:8px">
           <div class="analysis-panel-head"><span>智能布控方案</span><span id="analysisPlanLabel" class="analysis-status">0 / 0 台</span><div class="actions"><button class="btn blue" id="analysisPlanAdd" type="button">批量布控</button><button class="btn" id="analysisRefresh" type="button">刷新</button></div></div>
           <div class="table-wrap" id="analysisPlanTable"></div>
         </section>
@@ -3168,15 +3164,11 @@ std::string_view embeddedIndexHtml() {
       const armed = plans.filter(plan => plan.armed).length;
       const roiReady = plans.filter(plan => plan.roi.length >= 3).length;
       const assignedDevices = new Set([...plansByDevice.keys()]);
-      const idleDevices = devices.filter(device => !plansByDevice.has(device.deviceId));
       $('analysisPlanCount').textContent = plans.length;
       $('analysisArmedCount').textContent = armed;
       $('analysisRoiCount').textContent = roiReady;
       $('analysisPlanDeviceCount').textContent = assignedDevices.size;
       $('analysisPlanLabel').textContent = `${assignedDevices.size} / ${devices.length} 台`;
-      $('analysisBoardState').textContent = armed ? `${armed} 条已布控` : '全部空闲';
-      $('analysisBoardState').className = `analysis-status ${armed ? 'armed' : ''}`;
-      $('analysisBoard').innerHTML = `<table><thead><tr><th>接入相机</th><th>已配置</th><th>布控中</th><th>空闲</th><th>ROI 完成</th><th>批量配置</th></tr></thead><tbody><tr><td>${devices.length} 台</td><td>${assignedDevices.size} 台</td><td>${armed} 台</td><td>${idleDevices.length} 台</td><td>${roiReady} / ${plans.length}</td><td>支持</td></tr></tbody></table>`;
       if (!devices.length) {
         $('analysisPlanTable').innerHTML = '<div class="empty">暂无接入相机，请先在国标设备中添加或接入相机</div>';
         return;
@@ -3187,7 +3179,7 @@ std::string_view embeddedIndexHtml() {
           return `<tr><td>${esc(device.name || device.deviceId)}<br><small>${esc(device.deviceId)}</small></td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td><span class="analysis-status">空闲</span></td><td><button class="btn blue" data-analysis-plan="create" data-device-id="${attr(device.deviceId)}" type="button">设置布控</button></td></tr>`;
         }
         const target = plan.targetTypes.map(item => item === 'vehicle' ? '车' : '人').join('/');
-        return `<tr><td>${esc(device.name || device.deviceId)}<br><small>${esc(device.deviceId)}</small></td><td>${esc(plan.name)}<br><small>${esc(plan.zone || '未命名区域')}</small></td><td><span class="analysis-type">${esc(analysisTypeLabel(plan.type))}</span><br><small>${esc(target || '人')}</small></td><td>${plan.roi.length >= 3 ? `<span class="online">${plan.roi.length} 点区域</span>` : '<span class="offline">未绘制</span>'}</td><td>${plan.confidence}% 置信 · ${plan.regionOverlap}% 重合<br><small>${plan.trackingFrames} 帧跟踪 / ${plan.cooldownSeconds}s 冷却</small></td><td>前 ${plan.preSeconds}s / 后 ${plan.postSeconds}s</td><td><span class="analysis-status ${plan.armed ? 'armed' : ''}">${plan.armed ? '布控中' : '已停用'}</span></td><td><div class="actions"><button class="btn" data-analysis-plan="edit" data-id="${attr(plan.id)}" type="button">编辑</button><button class="btn ${plan.armed ? '' : 'blue'}" data-analysis-plan="toggle" data-id="${attr(plan.id)}" type="button">${plan.armed ? '撤防' : '布控'}</button><button class="btn red" data-analysis-plan="delete" data-id="${attr(plan.id)}" type="button">删除</button></div></td></tr>`;
+        return `<tr><td>${esc(device.name || device.deviceId)}<br><small>${esc(device.deviceId)}</small></td><td>${esc(plan.name)}<br><small>${esc(plan.zone || '未命名区域')}</small></td><td><span class="analysis-type">${esc(analysisTypeLabel(plan.type))}</span><br><small>${esc(target || '人')}</small></td><td>${plan.roi.length >= 3 ? `<span class="online">${plan.roi.length} 点区域</span>` : '<span class="offline">未绘制</span>'}</td><td>${plan.confidence}% 置信 · ${plan.regionOverlap}% 重合<br><small>${plan.trackingFrames} 帧跟踪 / ${plan.cooldownSeconds}s 冷却</small></td><td>前 ${plan.preSeconds}s / 后 ${plan.postSeconds}s</td><td><span class="analysis-status ${plan.armed ? 'armed' : ''}">${plan.armed ? '布控中' : '已停用'}</span></td><td><div class="actions"><button class="btn blue" data-analysis-plan="deploy" data-id="${attr(plan.id)}" type="button">布控</button><button class="btn" data-analysis-plan="configure" data-id="${attr(plan.id)}" type="button">配置</button>${plan.armed ? `<button class="btn" data-analysis-plan="toggle" data-id="${attr(plan.id)}" type="button">撤防</button>` : ''}<button class="btn red" data-analysis-plan="delete" data-id="${attr(plan.id)}" type="button">删除</button></div></td></tr>`;
       }).join('')}</tbody></table>`;
     }
 
@@ -3914,8 +3906,23 @@ std::string_view embeddedIndexHtml() {
       }
       const plan = state.intelligence.plans.find(item => item.id === button.dataset.id);
       if (!plan) return;
-      if (button.dataset.analysisPlan === 'edit') {
+      if (button.dataset.analysisPlan === 'configure') {
         openAnalysisPlanEditor(plan);
+        return;
+      }
+      if (button.dataset.analysisPlan === 'deploy') {
+        if (!plan.armed) {
+          plan.armed = true;
+          if (!await saveIntelligence({ silent: true })) return;
+          addLog('INFO', '智能布控', plan.name);
+        }
+        const device = state.devices.find(item => item.deviceId === plan.deviceId);
+        const stream = streamForDevice(plan.deviceId);
+        if (stream) {
+          await preview(stream, device, (state.config.defaultProtocol || 'HLS').toLowerCase());
+        } else {
+          await playDevice(plan.deviceId);
+        }
         return;
       }
       if (button.dataset.analysisPlan === 'toggle') {
