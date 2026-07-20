@@ -731,22 +731,126 @@ std::string_view embeddedIndexHtml() {
       grid-template-columns: minmax(0, 1fr) 380px;
       gap: 8px;
     }
+    .map-workspace {
+      min-width: 0;
+    }
+    .map-stat-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin: 8px 0;
+    }
+    .map-stat {
+      min-height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      color: #56616b;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-left: 4px solid #98a6b3;
+      border-radius: 4px;
+      text-align: left;
+    }
+    .map-stat:hover, .map-stat.active {
+      border-color: #8fb2cf;
+      background: #f7fbfe;
+    }
+    .map-stat.online { border-left-color: var(--green); }
+    .map-stat.streaming { border-left-color: var(--orange); }
+    .map-stat.offline { border-left-color: #98a6b3; }
+    .map-stat span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .map-stat b {
+      color: #2f3c48;
+      font-size: 21px;
+      line-height: 1;
+    }
+    .map-stage-shell {
+      min-width: 0;
+    }
     .map-stage {
-      min-height: 560px;
+      min-height: 600px;
       position: relative;
-      background:
-        radial-gradient(circle at 18% 22%, rgba(0,167,221,.14), transparent 18%),
-        radial-gradient(circle at 78% 72%, rgba(22,136,58,.12), transparent 20%),
-        linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px) 0 0 / 44px 44px,
-        linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px) 0 0 / 44px 44px,
-        linear-gradient(135deg, #dce8f0, #f9fbfd);
+      isolation: isolate;
+      background: #dce8f0;
       border: 1px solid var(--line);
       border-radius: 4px;
       overflow: hidden;
+      touch-action: none;
+      cursor: grab;
+    }
+    .map-stage.panning { cursor: grabbing; }
+    .map-stage:fullscreen {
+      width: 100vw;
+      min-height: 100vh;
+      border: 0;
+      border-radius: 0;
     }
     .map-stage.empty-map {
+      background: #eef3f7;
+    }
+    .map-canvas {
+      position: absolute;
+      inset: 0;
+      min-width: 100%;
+      min-height: 100%;
+      overflow: hidden;
+      transform-origin: 0 0;
+      background:
+        radial-gradient(circle at 18% 22%, rgba(0,167,221,.16), transparent 18%),
+        radial-gradient(circle at 78% 72%, rgba(22,136,58,.13), transparent 20%),
+        linear-gradient(135deg, #dce8f0, #f9fbfd);
+      will-change: transform;
+    }
+    .map-canvas::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: .82;
+      background:
+        linear-gradient(90deg, rgba(255,255,255,.62) 1px, transparent 1px) 0 0 / 44px 44px,
+        linear-gradient(rgba(255,255,255,.62) 1px, transparent 1px) 0 0 / 44px 44px;
+    }
+    .map-canvas.no-grid::after { display: none; }
+    .map-canvas.has-image {
+      background: #dce8f0;
+    }
+    .map-canvas.has-image::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: var(--map-image-opacity, 1);
+      background-image: linear-gradient(rgba(10,30,45,.08), rgba(10,30,45,.08)), var(--map-image);
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: contain;
+    }
+    .map-grid-label {
+      position: absolute;
+      right: 14px;
+      bottom: 12px;
+      z-index: 1;
+      color: rgba(63,75,86,.58);
+      font-size: 11px;
+      letter-spacing: .08em;
+      pointer-events: none;
+    }
+    .map-empty-message {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
       display: grid;
       place-items: center;
+      color: #667788;
+      font-size: 14px;
+      pointer-events: none;
     }
     .map-legend {
       position: absolute;
@@ -760,12 +864,19 @@ std::string_view embeddedIndexHtml() {
       border: 1px solid var(--line);
       border-radius: 4px;
       font-size: 12px;
-      z-index: 2;
+      z-index: 4;
+      pointer-events: none;
     }
     .map-legend span {
       display: inline-flex;
       align-items: center;
       gap: 5px;
+    }
+    .map-legend strong {
+      padding-right: 8px;
+      color: #3d4d5b;
+      border-right: 1px solid var(--line);
+      font-weight: 700;
     }
     .map-legend i {
       width: 9px;
@@ -778,8 +889,8 @@ std::string_view embeddedIndexHtml() {
     .map-legend .live { background: var(--orange); }
     .map-point {
       position: absolute;
-      width: 128px;
-      min-height: 46px;
+      width: 156px;
+      min-height: 50px;
       padding: 7px 9px;
       transform: translate(-50%, -50%);
       color: #2f3c48;
@@ -790,7 +901,7 @@ std::string_view embeddedIndexHtml() {
       box-shadow: 0 4px 14px rgba(31,40,49,.12);
       cursor: pointer;
       user-select: none;
-      z-index: 1;
+      z-index: 2;
     }
     .map-point.online {
       border-left-color: var(--green);
@@ -805,6 +916,7 @@ std::string_view embeddedIndexHtml() {
     .map-point.dragging {
       cursor: grabbing;
       opacity: .92;
+      z-index: 5;
     }
     .map-point strong,
     .map-point span {
@@ -823,6 +935,71 @@ std::string_view embeddedIndexHtml() {
       justify-content: space-between;
       gap: 6px;
     }
+    .map-point .point-state {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .map-point .point-state::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #98a6b3;
+    }
+    .map-point.online .point-state::before { background: var(--green); }
+    .map-point.streaming .point-state::before {
+      background: var(--orange);
+      box-shadow: 0 0 0 3px rgba(243,152,0,.18);
+    }
+    .map-controls {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 4;
+      display: grid;
+      gap: 5px;
+    }
+    .map-icon-btn {
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      color: #43515e;
+      background: rgba(255,255,255,.94);
+      border: 1px solid var(--line-dark);
+      border-radius: 4px;
+      box-shadow: 0 2px 8px rgba(31,40,49,.12);
+      font-size: 18px;
+      line-height: 1;
+    }
+    .map-icon-btn:hover { color: #176ea7; background: #fff; }
+    .map-zoom-readout {
+      min-width: 32px;
+      padding: 5px 3px;
+      color: #5d6c79;
+      background: rgba(255,255,255,.94);
+      border: 1px solid var(--line-dark);
+      border-radius: 4px;
+      font-size: 10px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(31,40,49,.12);
+    }
+    .map-hint {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      z-index: 4;
+      max-width: calc(100% - 330px);
+      padding: 6px 9px;
+      color: #5e6d7b;
+      background: rgba(255,255,255,.9);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      font-size: 12px;
+      pointer-events: none;
+    }
     .map-focus-panel {
       position: absolute;
       right: 14px;
@@ -833,7 +1010,7 @@ std::string_view embeddedIndexHtml() {
       border: 1px solid var(--line);
       border-radius: 4px;
       box-shadow: 0 5px 18px rgba(31,40,49,.14);
-      z-index: 2;
+      z-index: 4;
     }
     .map-focus-panel h3 {
       margin: 0 0 8px;
@@ -848,6 +1025,67 @@ std::string_view embeddedIndexHtml() {
     }
     .map-focus-panel .actions {
       margin-top: 10px;
+    }
+    .analysis-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(360px, .78fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .analysis-section-title {
+      height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      color: #43515e;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-bottom: 0;
+      font-weight: 700;
+    }
+    .analysis-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: #728190;
+      font-size: 12px;
+      font-weight: 400;
+    }
+    .analysis-status::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #98a6b3;
+    }
+    .analysis-status.armed { color: #16883a; }
+    .analysis-status.armed::before { background: var(--green); }
+    .analysis-status.alert { color: #c76700; }
+    .analysis-status.alert::before { background: var(--orange); }
+    .analysis-type {
+      display: inline-block;
+      min-width: 62px;
+      padding: 2px 6px;
+      color: #456171;
+      background: #eef5f8;
+      border: 1px solid #cfe0e8;
+      border-radius: 3px;
+      font-size: 12px;
+      text-align: center;
+    }
+    .evidence-hash {
+      display: block;
+      max-width: 210px;
+      overflow: hidden;
+      color: #627788;
+      font: 11px/1.4 Menlo, Monaco, Consolas, monospace;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .analysis-callback {
+      color: #667788;
+      background: #f5f8fa;
     }
     .form-panel {
       padding: 18px;
@@ -915,6 +1153,7 @@ std::string_view embeddedIndexHtml() {
       <button class="nav-item" data-view="devices"><span class="nav-icon">■</span>国标设备</button>
       <button class="nav-item" data-view="split"><span class="nav-icon">▦</span>分屏展示</button>
       <button class="nav-item" data-view="map"><span class="nav-icon">◆</span>电子地图</button>
+      <button class="nav-item" data-view="intelligence"><span class="nav-icon">◉</span>智能分析</button>
       <button class="nav-item" data-view="cloud"><span class="nav-icon">☁</span>云端录像</button>
       <button class="nav-item" data-view="alarm"><span class="nav-icon">▲</span>报警查询</button>
       <button class="nav-item" data-view="cascade"><span class="nav-icon">↥</span>国标级联</button>
@@ -1051,6 +1290,7 @@ std::string_view embeddedIndexHtml() {
 
       <section id="mapView" class="hidden">
         <div class="page-title">电子地图</div>
+        <div class="map-stat-strip" id="mapStats"></div>
         <div class="toolbar">
           <label>搜索 <input class="input search" id="mapKeyword" placeholder="设备名称 / 编号"></label>
           <label>在线状态
@@ -1063,15 +1303,58 @@ std::string_view embeddedIndexHtml() {
           <button class="btn blue" id="mapLocateOnline" type="button">定位在线</button>
           <button class="btn" id="mapClearFocus" type="button">清除定位</button>
           <button class="btn" id="mapAutoLayout" type="button">自动布局</button>
+          <button class="btn" id="mapSettings" type="button">地图设置</button>
+          <button class="btn" id="mapFullscreen" type="button">全屏</button>
           <button class="btn" id="mapSave" type="button">保存点位</button>
           <button class="btn red" id="mapReset" type="button">清空点位</button>
         </div>
         <div class="map-layout">
-          <div class="map-stage" id="mapStage"></div>
+          <div class="map-stage-shell">
+            <div class="map-stage" id="mapStage"></div>
+          </div>
           <aside class="side-panel">
             <div class="side-head"><span>设备位置</span><span id="mapDeviceTotal">0 台</span></div>
             <div class="table-wrap" id="mapTable"></div>
           </aside>
+        </div>
+      </section>
+
+      <section id="intelligenceView" class="hidden">
+        <div class="page-title">智能分析</div>
+        <div class="module-strip">
+          <div class="module-stat"><span>布控计划</span><b id="analysisPlanCount">0</b></div>
+          <div class="module-stat"><span>已布控</span><b id="analysisArmedCount">0</b></div>
+          <div class="module-stat"><span>待确认报警</span><b id="analysisAlarmCount">0</b></div>
+          <div class="module-stat"><span>证据链</span><b id="analysisEvidenceCount">0</b></div>
+        </div>
+        <div class="form-panel">
+          <h3>VideoPipe 接入</h3>
+          <div class="config-grid">
+            <label>启用智能分析</label><select class="select" id="analysisEnabled"><option value="0">关闭</option><option value="1">开启</option></select>
+            <label>运行时状态</label><span id="analysisRuntimeState" class="analysis-status">未配置</span>
+            <label>VideoPipe 管线路径</label><input class="input wide-input" id="analysisRuntimePath" maxlength="256" placeholder="/opt/VideoPipe/build/bin/your_pipeline">
+            <label>模型目录</label><input class="input wide-input" id="analysisModelRoot" maxlength="256" placeholder="/opt/vp_data/models">
+            <label>回调令牌</label><input class="input" id="analysisCallbackToken" type="password" maxlength="128" placeholder="用于 VideoPipe 事件回调">
+            <label>事件回调地址</label><input class="input" id="analysisCallbackUrl" readonly>
+          </div>
+          <div class="modal-actions"><button class="btn blue" id="analysisConfigSave" type="button">保存接入配置</button></div>
+        </div>
+        <div class="toolbar">
+          <span>布控计划</span><span id="analysisPlanLabel">0 条</span>
+          <button class="btn blue" id="analysisPlanAdd" type="button">添加布控</button>
+          <button class="btn" id="analysisRefresh" type="button">刷新</button>
+          <button class="btn orange" id="analysisTestEvent" type="button">生成测试报警</button>
+        </div>
+        <div class="table-wrap" id="analysisPlanTable"></div>
+        <div class="analysis-layout">
+          <div>
+            <div class="analysis-section-title"><span>智能报警</span><span id="analysisAlarmState" class="analysis-status alert">0 条</span></div>
+            <div class="table-wrap" id="analysisAlarmTable"></div>
+          </div>
+          <div>
+            <div class="analysis-section-title"><span>证据链审计</span><span id="analysisEvidenceState" class="analysis-status">SHA-256</span></div>
+            <div class="table-wrap" id="analysisEvidenceTable"></div>
+          </div>
         </div>
       </section>
 
@@ -1265,6 +1548,44 @@ std::string_view embeddedIndexHtml() {
     </section>
   </div>
 
+  <div class="modal-backdrop" id="mapSettingsModal">
+    <section class="modal">
+      <div class="modal-head">地图设置<button class="modal-close" data-close="mapSettingsModal" type="button">×</button></div>
+      <div class="form-grid">
+        <label>地图名称</label><input class="input wide-input" id="mapTitleInput" maxlength="64" placeholder="监控区域总览">
+        <label>底图地址</label><input class="input wide-input" id="mapImageInput" maxlength="512" placeholder="https://example.com/site-plan.jpg">
+        <label>底图透明度</label><input class="input" id="mapImageOpacity" type="range" min="25" max="100" step="5"><span id="mapImageOpacityValue">100%</span>
+        <label>显示网格</label><select class="select" id="mapShowGrid"><option value="1">显示</option><option value="0">隐藏</option></select><span class="notice">点位和地图视图将与服务端同步保存</span>
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost" id="mapSettingsReset" type="button">恢复默认</button>
+        <button class="btn ghost" data-close="mapSettingsModal" type="button">取消</button>
+        <button class="btn blue" id="mapSettingsApply" type="button">应用并保存</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="analysisPlanModal">
+    <section class="modal">
+      <div class="modal-head">添加智能布控<button class="modal-close" data-close="analysisPlanModal" type="button">×</button></div>
+      <form id="analysisPlanForm">
+        <div class="form-grid">
+          <label>计划名称</label><input class="input wide-input" id="analysisPlanName" maxlength="64" placeholder="周界入侵布控" required>
+          <label>绑定设备</label><select class="select wide-input" id="analysisPlanDevice" required></select>
+          <label>分析类型</label><select class="select" id="analysisPlanType"><option value="person">人员检测</option><option value="vehicle">车辆检测</option><option value="intrusion">区域入侵</option><option value="line-crossing">越界检测</option><option value="parking">违停检测</option><option value="smoke-fire">烟火检测</option><option value="face">人脸检测</option></select>
+          <label>置信度阈值</label><input class="input" id="analysisPlanConfidence" type="number" min="1" max="100" value="70" required>
+          <label>布控区域</label><input class="input" id="analysisPlanZone" maxlength="64" placeholder="区域 A / 车道 1">
+          <label>前置取证(秒)</label><input class="input" id="analysisPlanPre" type="number" min="0" max="300" value="10">
+          <label>后置取证(秒)</label><input class="input" id="analysisPlanPost" type="number" min="0" max="300" value="20">
+        </div>
+        <div class="modal-actions">
+          <button class="btn ghost" data-close="analysisPlanModal" type="button">取消</button>
+          <button class="btn blue" type="submit">保存布控</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
   <div class="modal-backdrop" id="playerModal">
     <section class="modal player-modal">
       <div class="modal-head"><span id="playerTitle">实况预览</span><button class="modal-close" data-close="playerModal" type="button">×</button></div>
@@ -1344,10 +1665,27 @@ std::string_view embeddedIndexHtml() {
       lastTestTime: 0,
       lastResult: ''
     };
+    const defaultIntelligence = {
+      enabled: false,
+      runtimePath: '',
+      modelRoot: '',
+      callbackToken: '',
+      plans: []
+    };
     const defaultUsers = [
       { username: 'admin', role: '管理员', status: '启用', lastLogin: '本机控制台' },
       { username: 'guest', role: '访客', status: '启用', lastLogin: '当前会话' }
     ];
+    const mapMetaKey = '__vms_map_meta__';
+    const defaultMapSettings = {
+      title: '中国视频监控地图',
+      imageUrl: '/assets/china-map.svg',
+      imageOpacity: 100,
+      showGrid: false,
+      zoom: 1,
+      panX: 0,
+      panY: 0
+    };
     const $ = id => document.getElementById(id);
     const toast = $('toast');
     const player = $('player');
@@ -1362,6 +1700,7 @@ std::string_view embeddedIndexHtml() {
     let webrtcSession = null;
     let currentPreview = null;
     let mapDrag = null;
+    let mapPan = null;
     let mapSuppressClick = false;
 
     function loadJson(key, fallback) {
@@ -1388,8 +1727,12 @@ std::string_view embeddedIndexHtml() {
       splitHls: {},
       mapFocus: '',
       mapPositions: loadJson('vmsLiteMapPositions', {}),
+      mapSettings: loadJson('vmsLiteMapSettings', defaultMapSettings),
+      mapQuickFilter: 'all',
       config: loadJson('vmsLiteConfig', defaultConfig),
       cascade: loadJson('vmsLiteCascade', defaultCascade),
+      intelligence: loadJson('vmsLiteIntelligence', defaultIntelligence),
+      intelligenceEvents: [],
       users: loadJson('vmsLiteUsers', defaultUsers),
       logs: loadJson('vmsLiteLogs', []),
       alarms: loadJson('vmsLiteAlarms', [])
@@ -1507,6 +1850,7 @@ std::string_view embeddedIndexHtml() {
         channels: 'channelView',
         split: 'splitView',
         map: 'mapView',
+        intelligence: 'intelligenceView',
         cloud: 'cloudView',
         alarm: 'alarmView',
         cascade: 'cascadeView',
@@ -1766,6 +2110,7 @@ std::string_view embeddedIndexHtml() {
           if (fresh) renderChannels(fresh);
         }
         renderCurrentModule(false);
+        if (state.currentView === 'intelligence') loadIntelligence({ silent: true });
         $('rxRate').textContent = (Math.random() * .2 + .05).toFixed(3) + ' Mbps';
         $('txRate').textContent = (Math.random() * .2 + .05).toFixed(3) + ' Mbps';
       } catch (err) { show(err.message); }
@@ -1775,6 +2120,10 @@ std::string_view embeddedIndexHtml() {
       if (state.currentView === 'overview') renderOverview(state.status);
       if (state.currentView === 'split') full ? renderSplit() : renderSplitList();
       if (state.currentView === 'map') renderMap();
+      if (state.currentView === 'intelligence') {
+        if (full) fillIntelligenceForm();
+        renderIntelligence();
+      }
       if (state.currentView === 'cloud') renderCloud();
       if (state.currentView === 'alarm') renderAlarms();
       if (state.currentView === 'cascade') {
@@ -2057,17 +2406,52 @@ std::string_view embeddedIndexHtml() {
     function filteredMapDevices() {
       const keyword = $('mapKeyword').value.trim().toLowerCase();
       const status = $('mapStatus').value;
+      const quickFilter = state.mapQuickFilter || 'all';
       return state.devices.filter(device => {
         const hay = `${device.deviceId} ${device.name || ''} ${device.ip || ''}`.toLowerCase();
         if (keyword && !hay.includes(keyword)) return false;
         if (status !== '' && String(device.status ? 1 : 0) !== status) return false;
+        if (quickFilter === 'online' && !device.status) return false;
+        if (quickFilter === 'offline' && device.status) return false;
+        if (quickFilter === 'streaming' && !streamForDevice(device.deviceId)) return false;
         return true;
       });
+    }
+
+    function normalizeMapImageUrl(value) {
+      const text = String(value || '').trim();
+      if (!text) return '';
+      try {
+        const url = new URL(text, window.location.href);
+        return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
+      } catch (err) {
+        return '';
+      }
+    }
+
+    function normalizeMapSettings(value) {
+      const raw = value && typeof value === 'object' ? value : {};
+      const rawTitle = String(raw.title || '').trim();
+      const legacyGridMap = rawTitle === '监控区域总览';
+      const numberInRange = (input, fallback, min, max) => {
+        const number = Number(input);
+        return Number.isFinite(number) ? Math.max(min, Math.min(max, number)) : fallback;
+      };
+      return {
+        title: legacyGridMap ? defaultMapSettings.title : (rawTitle.slice(0, 64) || defaultMapSettings.title),
+        imageUrl: normalizeMapImageUrl(raw.imageUrl) || defaultMapSettings.imageUrl,
+        imageOpacity: numberInRange(raw.imageOpacity, defaultMapSettings.imageOpacity, 25, 100),
+        showGrid: legacyGridMap ? defaultMapSettings.showGrid : (raw.showGrid !== false && raw.showGrid !== '0'),
+        zoom: numberInRange(raw.zoom, defaultMapSettings.zoom, 1, 2.5),
+        panX: numberInRange(raw.panX, 0, -10000, 10000),
+        panY: numberInRange(raw.panY, 0, -10000, 10000)
+      };
     }
 
     function normalizeMapPositions(value) {
       const normalized = {};
       Object.entries(value || {}).forEach(([id, pos]) => {
+        if (id === mapMetaKey) return;
         const x = Number(pos?.x);
         const y = Number(pos?.y);
         if (!id || !Number.isFinite(x) || !Number.isFinite(y)) return;
@@ -2081,23 +2465,49 @@ std::string_view embeddedIndexHtml() {
 
     async function loadMapPositions() {
       try {
-        const positions = await api('/api/map/positions');
-        state.mapPositions = normalizeMapPositions(positions);
+        const payload = await api('/api/map/positions');
+        state.mapPositions = normalizeMapPositions(payload);
+        state.mapSettings = normalizeMapSettings(payload?.[mapMetaKey] || state.mapSettings);
         saveJson('vmsLiteMapPositions', state.mapPositions);
+        saveJson('vmsLiteMapSettings', state.mapSettings);
         if (state.currentView === 'map') renderMap();
       } catch (err) {
         state.mapPositions = normalizeMapPositions(state.mapPositions);
+        state.mapSettings = normalizeMapSettings(state.mapSettings);
       }
+    }
+
+    function mapPayload() {
+      return {
+        ...state.mapPositions,
+        [mapMetaKey]: {
+          version: 2,
+          title: state.mapSettings.title,
+          imageUrl: state.mapSettings.imageUrl,
+          imageOpacity: state.mapSettings.imageOpacity,
+          showGrid: state.mapSettings.showGrid,
+          zoom: state.mapSettings.zoom,
+          panX: state.mapSettings.panX,
+          panY: state.mapSettings.panY
+        }
+      };
+    }
+
+    function saveMapSettingsLocal() {
+      state.mapSettings = normalizeMapSettings(state.mapSettings);
+      saveJson('vmsLiteMapSettings', state.mapSettings);
     }
 
     async function saveMapPositions() {
       state.mapPositions = normalizeMapPositions(state.mapPositions);
+      state.mapSettings = normalizeMapSettings(state.mapSettings);
       saveJson('vmsLiteMapPositions', state.mapPositions);
+      saveJson('vmsLiteMapSettings', state.mapSettings);
       try {
         await api('/api/map/positions', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(state.mapPositions)
+          body: JSON.stringify(mapPayload())
         });
         return true;
       } catch (err) {
@@ -2113,11 +2523,89 @@ std::string_view embeddedIndexHtml() {
           y: Math.max(7, Math.min(93, Number(saved.y)))
         };
       }
-      return { x: 12 + (index * 23) % 76, y: 16 + (index * 31) % 68 };
+      const deviceIndex = Math.max(0, state.devices.findIndex(item => item.deviceId === device.deviceId), index);
+      const count = Math.max(state.devices.length, 1);
+      const cols = Math.ceil(Math.sqrt(count));
+      const rows = Math.ceil(count / cols);
+      const col = deviceIndex % cols;
+      const row = Math.floor(deviceIndex / cols);
+      return {
+        x: cols === 1 ? 50 : 12 + col * (76 / Math.max(cols - 1, 1)),
+        y: rows === 1 ? 50 : 16 + row * (68 / Math.max(rows - 1, 1))
+      };
     }
 
     function mapFocusDevice() {
       return state.devices.find(device => device.deviceId === state.mapFocus) || null;
+    }
+
+    function clampMapPan() {
+      const stage = $('mapStage');
+      if (!stage) return;
+      const settings = state.mapSettings;
+      const zoom = settings.zoom;
+      const minX = stage.clientWidth * (1 - zoom);
+      const minY = stage.clientHeight * (1 - zoom);
+      settings.panX = Math.max(minX, Math.min(0, Number(settings.panX) || 0));
+      settings.panY = Math.max(minY, Math.min(0, Number(settings.panY) || 0));
+    }
+
+    function updateMapCanvas() {
+      const canvas = $('mapCanvas');
+      const stage = $('mapStage');
+      if (!canvas || !stage) return;
+      state.mapSettings = normalizeMapSettings(state.mapSettings);
+      clampMapPan();
+      const settings = state.mapSettings;
+      canvas.style.transform = `translate(${settings.panX}px, ${settings.panY}px) scale(${settings.zoom})`;
+      canvas.classList.toggle('no-grid', !settings.showGrid);
+      canvas.classList.toggle('has-image', Boolean(settings.imageUrl));
+      if (settings.imageUrl) {
+        canvas.style.setProperty('--map-image', `url("${settings.imageUrl.replace(/"/g, '%22')}")`);
+        canvas.style.setProperty('--map-image-opacity', String(settings.imageOpacity / 100));
+      } else {
+        canvas.style.removeProperty('--map-image');
+        canvas.style.removeProperty('--map-image-opacity');
+      }
+      const readout = $('mapZoomReadout');
+      if (readout) readout.textContent = `${Math.round(settings.zoom * 100)}%`;
+    }
+
+    function setMapZoom(nextZoom, focusX, focusY) {
+      const stage = $('mapStage');
+      const current = Math.max(1, Math.min(2.5, Number(state.mapSettings.zoom) || 1));
+      const next = Math.max(1, Math.min(2.5, Number(nextZoom) || current));
+      if (stage && Math.abs(next - current) > .001) {
+        const rect = stage.getBoundingClientRect();
+        const focalX = Number.isFinite(focusX) ? focusX : rect.width / 2;
+        const focalY = Number.isFinite(focusY) ? focusY : rect.height / 2;
+        const ratio = next / current;
+        state.mapSettings.panX = focalX - (focalX - state.mapSettings.panX) * ratio;
+        state.mapSettings.panY = focalY - (focalY - state.mapSettings.panY) * ratio;
+      }
+      state.mapSettings.zoom = next;
+      updateMapCanvas();
+      saveMapSettingsLocal();
+    }
+
+    function resetMapView() {
+      state.mapSettings.zoom = 1;
+      state.mapSettings.panX = 0;
+      state.mapSettings.panY = 0;
+      updateMapCanvas();
+      saveMapSettingsLocal();
+    }
+
+    function centerMapOnDevice(device) {
+      const stage = $('mapStage');
+      if (!stage || !device) return;
+      const index = state.devices.findIndex(item => item.deviceId === device.deviceId);
+      const pos = mapPosition(device, Math.max(index, 0));
+      const zoom = state.mapSettings.zoom || 1;
+      state.mapSettings.panX = stage.clientWidth / 2 - (pos.x / 100) * stage.clientWidth * zoom;
+      state.mapSettings.panY = stage.clientHeight / 2 - (pos.y / 100) * stage.clientHeight * zoom;
+      updateMapCanvas();
+      saveMapSettingsLocal();
     }
 
     function autoLayoutMap(devices = state.devices) {
@@ -2138,8 +2626,9 @@ std::string_view embeddedIndexHtml() {
     function moveMapPoint(id, event) {
       const stage = $('mapStage');
       const rect = stage.getBoundingClientRect();
-      const x = Math.max(4, Math.min(96, ((event.clientX - rect.left) / rect.width) * 100));
-      const y = Math.max(7, Math.min(93, ((event.clientY - rect.top) / rect.height) * 100));
+      const zoom = state.mapSettings.zoom || 1;
+      const x = Math.max(4, Math.min(96, ((event.clientX - rect.left - state.mapSettings.panX) / (rect.width * zoom)) * 100));
+      const y = Math.max(7, Math.min(93, ((event.clientY - rect.top - state.mapSettings.panY) / (rect.height * zoom)) * 100));
       state.mapPositions[id] = { x: Number(x.toFixed(2)), y: Number(y.toFixed(2)) };
       const point = [...stage.querySelectorAll('[data-map-device]')].find(item => item.dataset.mapDevice === id);
       if (point) {
@@ -2148,28 +2637,52 @@ std::string_view embeddedIndexHtml() {
       }
     }
 
+    function renderMapStats() {
+      const total = state.devices.length;
+      const online = state.devices.filter(device => device.status).length;
+      const streaming = state.devices.filter(device => streamForDevice(device.deviceId)).length;
+      const offline = Math.max(0, total - online);
+      const stats = [
+        ['all', '设备总数', total, ''],
+        ['online', '在线设备', online, 'online'],
+        ['streaming', '直播中', streaming, 'streaming'],
+        ['offline', '离线设备', offline, 'offline']
+      ];
+      $('mapStats').innerHTML = stats.map(([key, label, value, className]) => `<button class="map-stat ${className} ${state.mapQuickFilter === key ? 'active' : ''}" data-map-filter="${key}" type="button"><span>${label}</span><b>${value}</b></button>`).join('');
+    }
+
     function renderMap() {
+      state.mapSettings = normalizeMapSettings(state.mapSettings);
       const devices = filteredMapDevices();
-      $('mapDeviceTotal').textContent = `${devices.length} 台`;
-      if (!devices.length) {
-        $('mapStage').classList.add('empty-map');
-        $('mapStage').innerHTML = '<div class="empty">暂无设备位置</div>';
-        $('mapTable').innerHTML = '<div class="empty">暂无设备</div>';
-        return;
-      }
-      $('mapStage').classList.remove('empty-map');
-      const focused = mapFocusDevice();
+      const total = state.devices.length;
+      $('mapDeviceTotal').textContent = `${devices.length} / ${total} 台`;
+      renderMapStats();
+      const focused = devices.find(device => device.deviceId === state.mapFocus) || null;
       const focusStream = focused ? streamForDevice(focused.deviceId) : null;
       const focusPos = focused ? mapPosition(focused, devices.findIndex(device => device.deviceId === focused.deviceId)) : null;
-      $('mapStage').innerHTML = devices.map((device, index) => {
+      const points = devices.map((device, index) => {
         const pos = mapPosition(device, index);
         const stream = streamForDevice(device.deviceId);
         return `<div class="map-point ${device.status ? 'online' : ''} ${stream ? 'streaming' : ''} ${state.mapFocus === device.deviceId ? 'active' : ''}" data-map-device="${attr(device.deviceId)}" style="left:${pos.x}%;top:${pos.y}%">
           <strong>${esc(device.name || device.deviceId)}</strong><span>${esc(device.ip || sourceUrlOf(device) || '未配置')}</span>
-          <div class="point-meta"><span>${esc(protocolOf(device).toUpperCase())}</span><span>${stream ? '直播中' : (device.status ? '在线' : '离线')}</span></div>
+          <div class="point-meta"><span>${esc(protocolOf(device).toUpperCase())}</span><span class="point-state">${stream ? '直播中' : (device.status ? '在线' : '离线')}</span></div>
         </div>`;
-      }).join('') + `
-        <div class="map-legend"><span><i class="ok"></i>在线</span><span><i class="live"></i>直播</span><span><i></i>离线</span></div>
+      }).join('');
+      $('mapStage').classList.toggle('empty-map', !devices.length);
+      $('mapStage').innerHTML = `
+        <div class="map-canvas" id="mapCanvas">
+          ${points}
+          ${devices.length ? '' : '<div class="map-empty-message">当前筛选条件下暂无设备</div>'}
+          <div class="map-grid-label">${esc(state.mapSettings.title)}</div>
+        </div>
+        <div class="map-legend"><strong>${esc(state.mapSettings.title)}</strong><span><i class="ok"></i>在线</span><span><i class="live"></i>直播</span><span><i></i>离线</span></div>
+        <div class="map-controls">
+          <button class="map-icon-btn" data-map-view="zoom-in" type="button" title="放大地图" aria-label="放大地图">+</button>
+          <button class="map-icon-btn" data-map-view="zoom-out" type="button" title="缩小地图" aria-label="缩小地图">−</button>
+          <div class="map-zoom-readout" id="mapZoomReadout">100%</div>
+          <button class="map-icon-btn" data-map-view="reset-view" type="button" title="复位视图" aria-label="复位视图">⌖</button>
+          <button class="map-icon-btn" data-map-view="fullscreen" type="button" title="全屏显示" aria-label="全屏显示">⛶</button>
+        </div>
         ${focused ? `<div class="map-focus-panel">
           <h3>${esc(focused.name || focused.deviceId)}</h3>
           <p>编号：${esc(focused.deviceId)}</p>
@@ -2181,6 +2694,11 @@ std::string_view embeddedIndexHtml() {
             <button class="btn" data-map-action="detail" data-id="${attr(focused.deviceId)}">详情</button>
           </div>
         </div>` : ''}`;
+      updateMapCanvas();
+      if (!devices.length) {
+        $('mapTable').innerHTML = '<div class="empty">暂无设备</div>';
+        return;
+      }
       const rows = devices.map(device => `<tr>
         <td>${esc(device.name || device.deviceId)}</td>
         <td>${esc(device.deviceId)}</td>
@@ -2191,6 +2709,168 @@ std::string_view embeddedIndexHtml() {
         <td><div class="actions"><button class="btn" data-action="focus" data-id="${attr(device.deviceId)}">定位</button><button class="btn blue" data-action="play" data-id="${attr(device.deviceId)}" ${canPlayDevice(device) ? '' : 'disabled'}>${streamForDevice(device.deviceId) ? '预览' : '播放'}</button></div></td>
       </tr>`).join('');
       $('mapTable').innerHTML = `<table><thead><tr><th>名称</th><th>编号</th><th>协议</th><th>状态</th><th>直播</th><th>坐标</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+
+    function fillMapSettingsForm() {
+      state.mapSettings = normalizeMapSettings(state.mapSettings);
+      $('mapTitleInput').value = state.mapSettings.title;
+      $('mapImageInput').value = state.mapSettings.imageUrl;
+      $('mapImageOpacity').value = String(state.mapSettings.imageOpacity);
+      $('mapImageOpacityValue').textContent = `${state.mapSettings.imageOpacity}%`;
+      $('mapShowGrid').value = state.mapSettings.showGrid ? '1' : '0';
+    }
+
+    async function applyMapSettings() {
+      const rawImageUrl = $('mapImageInput').value.trim();
+      const imageUrl = normalizeMapImageUrl(rawImageUrl);
+      if (rawImageUrl && !imageUrl) {
+        show('底图地址仅支持 HTTP 或 HTTPS 图片链接');
+        return;
+      }
+      state.mapSettings = normalizeMapSettings({
+        ...state.mapSettings,
+        title: $('mapTitleInput').value,
+        imageUrl,
+        imageOpacity: $('mapImageOpacity').value,
+        showGrid: $('mapShowGrid').value === '1'
+      });
+      renderMap();
+      const remoteSaved = await saveMapPositions();
+      closeModal('mapSettingsModal');
+      show(remoteSaved ? '地图设置已保存' : '地图设置已保存到本机浏览器，服务端暂不可写');
+    }
+
+    async function toggleMapFullscreen() {
+      const stage = $('mapStage');
+      if (!stage) return;
+      try {
+        if (document.fullscreenElement) {
+          await document.exitFullscreen();
+        } else if (stage.requestFullscreen) {
+          await stage.requestFullscreen();
+        }
+      } catch (err) {
+        show('当前浏览器不支持全屏地图');
+      }
+    }
+
+    function analysisTypeLabel(type) {
+      const labels = {
+        person: '人员检测', vehicle: '车辆检测', intrusion: '区域入侵',
+        'line-crossing': '越界检测', parking: '违停检测', 'smoke-fire': '烟火检测', face: '人脸检测'
+      };
+      return labels[type] || type || '自定义分析';
+    }
+
+    function normalizeIntelligence(value) {
+      const raw = value && typeof value === 'object' ? value : {};
+      const toBoolean = input => input === true || input === 1 || input === '1' || input === 'true';
+      const plans = Array.isArray(raw.plans) ? raw.plans.slice(0, 64).map((plan, index) => ({
+        id: String(plan?.id || `plan-${index + 1}`).slice(0, 64),
+        name: String(plan?.name || `布控计划 ${index + 1}`).slice(0, 64),
+        deviceId: String(plan?.deviceId || '').slice(0, 64),
+        type: String(plan?.type || 'person').slice(0, 32),
+        zone: String(plan?.zone || '').slice(0, 64),
+        confidence: Math.max(1, Math.min(100, Number(plan?.confidence) || 70)),
+        preSeconds: Math.max(0, Math.min(300, Number(plan?.preSeconds) || 0)),
+        postSeconds: Math.max(0, Math.min(300, Number(plan?.postSeconds) || 0)),
+        armed: toBoolean(plan?.armed)
+      })) : [];
+      return {
+        enabled: toBoolean(raw.enabled),
+        runtimePath: String(raw.runtimePath || '').slice(0, 256),
+        modelRoot: String(raw.modelRoot || '').slice(0, 256),
+        callbackToken: String(raw.callbackToken || '').slice(0, 128),
+        plans
+      };
+    }
+
+    async function loadIntelligence(options = {}) {
+      try {
+        const [config, events] = await Promise.all([
+          api('/api/intelligence/config'), api('/api/intelligence/events')
+        ]);
+        state.intelligence = normalizeIntelligence(config);
+        state.intelligenceEvents = Array.isArray(events.events) ? events.events : [];
+        saveJson('vmsLiteIntelligence', state.intelligence);
+        if (state.currentView === 'intelligence') renderIntelligence();
+      } catch (err) {
+        if (!options.silent) show(err.message);
+      }
+    }
+
+    async function saveIntelligence(options = {}) {
+      state.intelligence = normalizeIntelligence(state.intelligence);
+      try {
+        const saved = await api('/api/intelligence/config', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state.intelligence)
+        });
+        state.intelligence = normalizeIntelligence(saved);
+        saveJson('vmsLiteIntelligence', state.intelligence);
+        if (!options.silent) show('智能分析配置已保存');
+        renderIntelligence();
+        return true;
+      } catch (err) {
+        if (!options.silent) show(err.message);
+        return false;
+      }
+    }
+
+    function fillIntelligenceForm() {
+      const config = normalizeIntelligence(state.intelligence);
+      $('analysisEnabled').value = config.enabled ? '1' : '0';
+      $('analysisRuntimePath').value = config.runtimePath;
+      $('analysisModelRoot').value = config.modelRoot;
+      $('analysisCallbackToken').value = config.callbackToken;
+      $('analysisCallbackUrl').value = `${window.location.origin}/api/intelligence/videopipe/event`;
+    }
+
+    function fillAnalysisPlanDevices() {
+      const select = $('analysisPlanDevice');
+      if (!state.devices.length) {
+        select.innerHTML = '<option value="">暂无可用设备</option>';
+        return false;
+      }
+      select.innerHTML = state.devices.map(device => `<option value="${attr(device.deviceId)}">${esc(device.name || device.deviceId)} · ${esc(device.deviceId)}</option>`).join('');
+      return true;
+    }
+
+    function renderIntelligence() {
+      state.intelligence = normalizeIntelligence(state.intelligence);
+      const config = state.intelligence;
+      const plans = config.plans;
+      const armed = plans.filter(plan => plan.armed).length;
+      const events = state.intelligenceEvents;
+      const runtimeReady = config.enabled && Boolean(config.runtimePath) && Boolean(config.modelRoot);
+      $('analysisPlanCount').textContent = plans.length;
+      $('analysisArmedCount').textContent = armed;
+      $('analysisAlarmCount').textContent = events.length;
+      $('analysisEvidenceCount').textContent = events.length;
+      $('analysisPlanLabel').textContent = `${plans.length} 条`;
+      $('analysisRuntimeState').textContent = runtimeReady ? '已配置' : (config.enabled ? '待配置' : '未启用');
+      $('analysisRuntimeState').className = `analysis-status ${runtimeReady ? 'armed' : ''}`;
+
+      if (!plans.length) {
+        $('analysisPlanTable').innerHTML = '<div class="empty">暂无布控计划</div>';
+      } else {
+        $('analysisPlanTable').innerHTML = `<table><thead><tr><th>计划名称</th><th>设备</th><th>分析类型</th><th>区域</th><th>阈值</th><th>取证</th><th>状态</th><th>操作</th></tr></thead><tbody>${plans.map(plan => {
+          const device = state.devices.find(item => item.deviceId === plan.deviceId);
+          return `<tr><td>${esc(plan.name)}</td><td>${esc(device?.name || plan.deviceId || '-')}</td><td><span class="analysis-type">${esc(analysisTypeLabel(plan.type))}</span></td><td>${esc(plan.zone || '-')}</td><td>${plan.confidence}%</td><td>${plan.preSeconds}s / ${plan.postSeconds}s</td><td><span class="analysis-status ${plan.armed ? 'armed' : ''}">${plan.armed ? '布控中' : '已停用'}</span></td><td><div class="actions"><button class="btn ${plan.armed ? '' : 'blue'}" data-analysis-plan="toggle" data-id="${attr(plan.id)}" type="button">${plan.armed ? '撤防' : '布控'}</button><button class="btn red" data-analysis-plan="delete" data-id="${attr(plan.id)}" type="button">删除</button></div></td></tr>`;
+        }).join('')}</tbody></table>`;
+      }
+
+      $('analysisAlarmState').textContent = `${events.length} 条`;
+      if (!events.length) {
+        $('analysisAlarmTable').innerHTML = '<div class="empty">暂无智能报警</div>';
+        $('analysisEvidenceTable').innerHTML = '<div class="empty">暂无证据链记录</div>';
+        return;
+      }
+      $('analysisAlarmTable').innerHTML = `<table><thead><tr><th>时间</th><th>级别</th><th>设备</th><th>事件</th><th>置信度</th><th>证据</th></tr></thead><tbody>${events.map(event => {
+        const device = state.devices.find(item => item.deviceId === event.deviceId);
+        const links = [event.snapshotUrl ? `<a class="link-text" href="${attr(event.snapshotUrl)}" target="_blank" rel="noreferrer">截图</a>` : '', event.clipUrl ? `<a class="link-text" href="${attr(event.clipUrl)}" target="_blank" rel="noreferrer">片段</a>` : ''].filter(Boolean).join(' ');
+        return `<tr><td>${fmtTime(event.time)}</td><td>${esc(event.level || '重要')}</td><td>${esc(device?.name || event.deviceId || '-')}</td><td><span class="analysis-type">${esc(analysisTypeLabel(event.type))}</span><br><small>${esc(event.description || '-')}</small></td><td>${Number(event.confidence) || 0}%</td><td>${links || '<span class="offline">待归档</span>'}</td></tr>`;
+      }).join('')}</tbody></table>`;
+      $('analysisEvidenceTable').innerHTML = `<table><thead><tr><th>证据编号</th><th>来源</th><th>链哈希</th><th>前序</th></tr></thead><tbody>${events.map(event => `<tr><td>${esc(event.id || '-')}</td><td>${esc(event.source || '-')}</td><td><span class="evidence-hash" title="${attr(event.chainHash || '')}">${esc(event.chainHash || '-')}</span></td><td><span class="evidence-hash" title="${attr(event.prevHash || '')}">${esc(event.prevHash || '链起点')}</span></td></tr>`).join('')}</tbody></table>`;
     }
 
     function renderCloud() {
@@ -2588,11 +3268,26 @@ std::string_view embeddedIndexHtml() {
     });
 
     $('mapKeyword').addEventListener('input', renderMap);
-    $('mapStatus').addEventListener('change', renderMap);
+    $('mapStatus').addEventListener('change', () => {
+      state.mapQuickFilter = 'all';
+      renderMap();
+    });
+    $('mapStats').addEventListener('click', event => {
+      const stat = event.target.closest('[data-map-filter]');
+      if (!stat) return;
+      state.mapQuickFilter = stat.dataset.mapFilter;
+      $('mapStatus').value = '';
+      renderMap();
+    });
     $('mapLocateOnline').addEventListener('click', () => {
-      const device = state.devices.find(d => d.status);
+      const onlineDevices = state.devices.filter(device => device.status);
+      const currentIndex = onlineDevices.findIndex(device => device.deviceId === state.mapFocus);
+      const device = onlineDevices.length ? onlineDevices[(currentIndex + 1) % onlineDevices.length] : null;
+      state.mapQuickFilter = 'all';
+      $('mapStatus').value = '';
       state.mapFocus = device?.deviceId || '';
       renderMap();
+      centerMapOnDevice(device);
       show(device ? `已定位 ${device.name || device.deviceId}` : '暂无在线设备');
     });
     $('mapClearFocus').addEventListener('click', () => { state.mapFocus = ''; renderMap(); });
@@ -2601,6 +3296,22 @@ std::string_view embeddedIndexHtml() {
       renderMap();
       show('地图点位已自动布局');
     });
+    $('mapSettings').addEventListener('click', () => {
+      fillMapSettingsForm();
+      openModal('mapSettingsModal');
+    });
+    $('mapFullscreen').addEventListener('click', toggleMapFullscreen);
+    $('mapImageOpacity').addEventListener('input', () => {
+      $('mapImageOpacityValue').textContent = `${$('mapImageOpacity').value}%`;
+    });
+    $('mapSettingsReset').addEventListener('click', () => {
+      $('mapTitleInput').value = defaultMapSettings.title;
+      $('mapImageInput').value = '';
+      $('mapImageOpacity').value = String(defaultMapSettings.imageOpacity);
+      $('mapImageOpacityValue').textContent = `${defaultMapSettings.imageOpacity}%`;
+      $('mapShowGrid').value = defaultMapSettings.showGrid ? '1' : '0';
+    });
+    $('mapSettingsApply').addEventListener('click', applyMapSettings);
     $('mapSave').addEventListener('click', async () => {
       const remoteSaved = await saveMapPositions();
       show(remoteSaved ? '地图点位已保存' : '地图点位已保存到本机浏览器，服务端暂不可写');
@@ -2614,34 +3325,88 @@ std::string_view embeddedIndexHtml() {
     });
     $('mapStage').addEventListener('pointerdown', event => {
       const point = event.target.closest('[data-map-device]');
-      if (!point) return;
-      state.mapFocus = point.dataset.mapDevice;
-      mapDrag = { id: point.dataset.mapDevice, moved: false };
-      point.classList.add('dragging');
-      point.setPointerCapture?.(event.pointerId);
+      if (point) {
+        state.mapFocus = point.dataset.mapDevice;
+        mapDrag = { id: point.dataset.mapDevice, moved: false };
+        point.classList.add('dragging');
+        point.setPointerCapture?.(event.pointerId);
+        event.preventDefault();
+        return;
+      }
+      if (event.target.closest('[data-map-view], [data-map-action], .map-focus-panel')) return;
+      const stage = $('mapStage');
+      mapPan = {
+        startX: event.clientX,
+        startY: event.clientY,
+        panX: state.mapSettings.panX,
+        panY: state.mapSettings.panY,
+        moved: false
+      };
+      stage.classList.add('panning');
+      stage.setPointerCapture?.(event.pointerId);
       event.preventDefault();
     });
     $('mapStage').addEventListener('pointermove', event => {
-      if (!mapDrag) return;
-      mapDrag.moved = true;
-      mapSuppressClick = true;
-      moveMapPoint(mapDrag.id, event);
-    });
-    $('mapStage').addEventListener('pointerup', event => {
-      if (!mapDrag) return;
-      const point = event.target.closest('[data-map-device]');
-      point?.classList.remove('dragging');
-      saveMapPositions();
-      const wasMoved = mapDrag.moved;
-      mapDrag = null;
-      renderMap();
-      if (wasMoved) {
-        window.setTimeout(() => { mapSuppressClick = false; }, 0);
+      if (mapDrag) {
+        mapDrag.moved = true;
+        mapSuppressClick = true;
+        moveMapPoint(mapDrag.id, event);
+        return;
+      }
+      if (mapPan) {
+        const dx = event.clientX - mapPan.startX;
+        const dy = event.clientY - mapPan.startY;
+        mapPan.moved = mapPan.moved || Math.abs(dx) > 2 || Math.abs(dy) > 2;
+        state.mapSettings.panX = mapPan.panX + dx;
+        state.mapSettings.panY = mapPan.panY + dy;
+        updateMapCanvas();
       }
     });
+    $('mapStage').addEventListener('pointerup', event => {
+      if (mapDrag) {
+        const point = [...$('mapStage').querySelectorAll('[data-map-device]')].find(item => item.dataset.mapDevice === mapDrag.id);
+        point?.classList.remove('dragging');
+        saveMapPositions();
+        const wasMoved = mapDrag.moved;
+        mapDrag = null;
+        renderMap();
+        if (wasMoved) window.setTimeout(() => { mapSuppressClick = false; }, 0);
+        return;
+      }
+      if (mapPan) {
+        const wasMoved = mapPan.moved;
+        mapPan = null;
+        $('mapStage').classList.remove('panning');
+        saveMapSettingsLocal();
+        if (wasMoved) {
+          saveMapPositions();
+          mapSuppressClick = true;
+          window.setTimeout(() => { mapSuppressClick = false; }, 0);
+        }
+      }
+    });
+    $('mapStage').addEventListener('pointercancel', () => {
+      mapDrag = null;
+      mapPan = null;
+      $('mapStage').classList.remove('panning');
+    });
+    $('mapStage').addEventListener('wheel', event => {
+      if (event.target.closest('.map-focus-panel, .map-controls')) return;
+      const rect = $('mapStage').getBoundingClientRect();
+      setMapZoom(state.mapSettings.zoom + (event.deltaY < 0 ? .1 : -.1), event.clientX - rect.left, event.clientY - rect.top);
+      event.preventDefault();
+    }, { passive: false });
     $('mapStage').addEventListener('click', event => {
       if (mapSuppressClick) {
         mapSuppressClick = false;
+        return;
+      }
+      const viewAction = event.target.closest('[data-map-view]');
+      if (viewAction) {
+        if (viewAction.dataset.mapView === 'zoom-in') setMapZoom(state.mapSettings.zoom + .2);
+        if (viewAction.dataset.mapView === 'zoom-out') setMapZoom(state.mapSettings.zoom - .2);
+        if (viewAction.dataset.mapView === 'reset-view') resetMapView();
+        if (viewAction.dataset.mapView === 'fullscreen') toggleMapFullscreen();
         return;
       }
       const action = event.target.closest('[data-map-action]');
@@ -2660,16 +3425,106 @@ std::string_view embeddedIndexHtml() {
       state.mapFocus = point.dataset.mapDevice;
       renderMap();
     });
+    document.addEventListener('fullscreenchange', () => {
+      if (state.currentView === 'map') window.setTimeout(updateMapCanvas, 0);
+    });
     $('mapTable').addEventListener('click', event => {
       const btn = event.target.closest('[data-action]');
       if (!btn) return;
       const id = btn.dataset.id;
-      if (btn.dataset.action === 'focus') { state.mapFocus = id; renderMap(); }
+      if (btn.dataset.action === 'focus') {
+        state.mapFocus = id;
+        renderMap();
+        centerMapOnDevice(state.devices.find(device => device.deviceId === id));
+      }
       if (btn.dataset.action === 'play') {
         const device = state.devices.find(d => d.deviceId === id);
         const stream = streamForDevice(id);
         stream ? preview(stream, device, (state.config.defaultProtocol || 'HLS').toLowerCase()) : playDevice(id);
       }
+    });
+
+    $('analysisConfigSave').addEventListener('click', async () => {
+      state.intelligence = normalizeIntelligence({
+        ...state.intelligence,
+        enabled: $('analysisEnabled').value === '1',
+        runtimePath: $('analysisRuntimePath').value.trim(),
+        modelRoot: $('analysisModelRoot').value.trim(),
+        callbackToken: $('analysisCallbackToken').value.trim()
+      });
+      await saveIntelligence();
+    });
+    $('analysisPlanAdd').addEventListener('click', () => {
+      if (!fillAnalysisPlanDevices()) {
+        show('请先添加可用视频设备');
+        return;
+      }
+      $('analysisPlanForm').reset();
+      $('analysisPlanConfidence').value = '70';
+      $('analysisPlanPre').value = '10';
+      $('analysisPlanPost').value = '20';
+      openModal('analysisPlanModal');
+    });
+    $('analysisPlanForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const deviceId = $('analysisPlanDevice').value;
+      if (!deviceId) { show('请选择布控设备'); return; }
+      const plan = {
+        id: `plan-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        name: $('analysisPlanName').value.trim(),
+        deviceId,
+        type: $('analysisPlanType').value,
+        zone: $('analysisPlanZone').value.trim(),
+        confidence: Number($('analysisPlanConfidence').value),
+        preSeconds: Number($('analysisPlanPre').value),
+        postSeconds: Number($('analysisPlanPost').value),
+        armed: true
+      };
+      if (!plan.name) { show('请输入布控计划名称'); return; }
+      state.intelligence.plans.push(plan);
+      if (await saveIntelligence()) {
+        addLog('INFO', '添加智能布控', plan.name);
+        closeModal('analysisPlanModal');
+      }
+    });
+    $('analysisPlanTable').addEventListener('click', async event => {
+      const button = event.target.closest('[data-analysis-plan]');
+      if (!button) return;
+      const plan = state.intelligence.plans.find(item => item.id === button.dataset.id);
+      if (!plan) return;
+      if (button.dataset.analysisPlan === 'toggle') {
+        plan.armed = !plan.armed;
+        if (await saveIntelligence({ silent: true })) {
+          addLog('INFO', plan.armed ? '智能布控' : '智能撤防', plan.name);
+          show(plan.armed ? '布控已启用' : '布控已撤防');
+        }
+      }
+      if (button.dataset.analysisPlan === 'delete') {
+        if (!confirm(`删除布控计划“${plan.name}”？`)) return;
+        state.intelligence.plans = state.intelligence.plans.filter(item => item.id !== plan.id);
+        if (await saveIntelligence({ silent: true })) {
+          addLog('WARN', '删除智能布控', plan.name);
+          show('布控计划已删除');
+        }
+      }
+    });
+    $('analysisRefresh').addEventListener('click', () => loadIntelligence());
+    $('analysisTestEvent').addEventListener('click', async () => {
+      const plan = state.intelligence.plans.find(item => item.armed) || state.intelligence.plans[0];
+      if (!plan) { show('请先创建布控计划'); return; }
+      try {
+        await api('/api/intelligence/test-event', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            planId: plan.id, deviceId: plan.deviceId, type: plan.type, level: '重要',
+            confidence: Math.max(plan.confidence, 85),
+            description: `${analysisTypeLabel(plan.type)}测试事件 · ${plan.zone || '默认区域'}`
+          })
+        });
+        addLog('WARN', '生成智能测试报警', plan.name);
+        await loadIntelligence({ silent: true });
+        show('测试报警和证据链已生成');
+      } catch (err) { show(err.message); }
     });
 
     $('cloudKeyword').addEventListener('input', renderCloud);
@@ -2807,6 +3662,7 @@ std::string_view embeddedIndexHtml() {
     addLog('INFO', '打开控制台', 'VMS-lite');
     loadCascadeConfig();
     loadMapPositions();
+    loadIntelligence({ silent: true });
     refresh();
     setInterval(refresh, 5000);
   </script>

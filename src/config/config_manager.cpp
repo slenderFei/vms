@@ -100,6 +100,8 @@ void ConfigManager::setDefaults() {
     values_["server.max_streams"] = "10";
     values_["server.map_positions_path"] = "./data/map_positions.json";
     values_["server.cascade_config_path"] = "./data/cascade.json";
+    values_["server.intelligence_config_path"] = "./data/intelligence.json";
+    values_["server.intelligence_events_path"] = "./data/intelligence_events.ndjson";
 
     values_["sip.server_id"] = "34020000002000000001";
     values_["sip.server_domain"] = "3402000000";

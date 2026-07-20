@@ -61,6 +61,7 @@ copy_release_files() {
   require_file "${REPO_ROOT}/etc/vms.ini"
   require_file "${REPO_ROOT}/etc/pusher.ini"
   require_file "${REPO_ROOT}/conf/mediamtx.yml"
+  require_file "${REPO_ROOT}/assets/china-map.svg"
   require_exec "${REPO_ROOT}/scripts/start_vms_stack.sh"
   require_exec "${REPO_ROOT}/scripts/start_vms_pusher.sh"
 
@@ -69,6 +70,7 @@ copy_release_files() {
     "${PACKAGE_ROOT}/bin" \
     "${PACKAGE_ROOT}/conf" \
     "${PACKAGE_ROOT}/etc" \
+    "${PACKAGE_ROOT}/assets" \
     "${PACKAGE_ROOT}/scripts" \
     "${PACKAGE_ROOT}/data/run" \
     "${PACKAGE_ROOT}/logs"
@@ -77,6 +79,7 @@ copy_release_files() {
   cp "${mediamtx_bin}" "${PACKAGE_ROOT}/bin/mediamtx"
   cp "${pusher_bin}" "${PACKAGE_ROOT}/bin/vms-pusher"
   cp "${REPO_ROOT}/conf/mediamtx.yml" "${PACKAGE_ROOT}/conf/mediamtx.yml"
+  cp "${REPO_ROOT}/assets/china-map.svg" "${PACKAGE_ROOT}/assets/china-map.svg"
   cp "${REPO_ROOT}/etc/vms.ini" "${PACKAGE_ROOT}/etc/vms.ini"
   cp "${REPO_ROOT}/etc/pusher.ini" "${PACKAGE_ROOT}/etc/pusher.ini"
   cp "${REPO_ROOT}/scripts/start_vms_stack.sh" "${PACKAGE_ROOT}/scripts/start_vms_stack.sh"
