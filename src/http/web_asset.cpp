@@ -1501,7 +1501,7 @@ std::string_view embeddedIndexHtml() {
       <section id="intelligenceView" class="hidden">
         <div class="page-title">智能布控</div>
         <section class="analysis-panel">
-          <div class="analysis-panel-head"><span>智能布控方案</span><div class="actions"><button class="btn blue" id="analysisPlanAdd" type="button">批量布控</button><button class="btn" id="analysisRefresh" type="button">刷新</button></div></div>
+          <div class="analysis-panel-head"><span>智能布控方案</span><div class="actions"><button class="btn blue" id="analysisPlanAdd" type="button">批量布控</button><button class="btn blue" id="analysisRuntimeStart" type="button">启动智能分析</button><button class="btn red" id="analysisRuntimeStop" type="button">停止智能分析</button><button class="btn" id="analysisRefresh" type="button">刷新</button></div></div>
           <div class="table-wrap" id="analysisPlanTable"></div>
         </section>
       </section>
@@ -1756,7 +1756,7 @@ std::string_view embeddedIndexHtml() {
           <label>ROI 防护区</label><div class="wide-input roi-editor">
             <div class="roi-editor-head"><span>在相机画面点击创建多边形区域</span><small id="analysisRoiHint">未绘制</small></div>
             <div class="roi-stage" id="analysisRoiStage" data-camera="请选择相机"><video id="analysisRoiVideo" class="analysis-roi-video" muted playsinline autoplay></video><svg id="analysisRoiSvg" viewBox="0 0 1000 563" preserveAspectRatio="none" aria-label="ROI 区域编辑器"></svg></div>
-            <div class="roi-toolbar"><button class="btn blue" id="analysisRoiDraw" type="button">开始绘制</button><button class="btn" id="analysisRoiUndo" type="button">撤销点位</button><button class="btn red" id="analysisRoiClear" type="button">清空区域</button><button class="btn" id="analysisRoiPreview" type="button">刷新实况</button></div>
+            <div class="roi-toolbar"><button class="btn blue" id="analysisRoiDraw" type="button">绘制</button><button class="btn" id="analysisRoiClear" type="button">清空</button><button class="btn blue" id="analysisRoiSave" type="button">保存</button></div>
             <div class="roi-summary" id="analysisRoiSummary">至少绘制 3 个点；点击蓝色起点自动闭合，保存后以归一化坐标下发至 VideoPipe。</div>
           </div>
           <label>录像取证</label><div><label style="display:inline-flex;gap:5px;align-items:center"><input id="analysisPlanRecordEnabled" type="checkbox" checked>生成事件录像</label></div>
@@ -3045,6 +3045,18 @@ std::string_view embeddedIndexHtml() {
       }
     }
 
+    async function setAnalysisRuntimeEnabled(enabled) {
+      if (state.intelligence.enabled === enabled) {
+        show(enabled ? '智能分析已启动' : '智能分析已停止');
+        return;
+      }
+      state.intelligence = normalizeIntelligence({ ...state.intelligence, enabled });
+      if (await saveIntelligence({ silent: true })) {
+        addLog('INFO', enabled ? '启动智能分析' : '停止智能分析', 'VideoPipe 运行时');
+        show(enabled ? '智能分析已启动' : '智能分析已停止');
+      }
+    }
+
     function fillIntelligenceForm() {
       const config = normalizeIntelligence(state.intelligence);
       $('analysisEnabled').value = config.enabled ? '1' : '0';
@@ -3132,7 +3144,7 @@ std::string_view embeddedIndexHtml() {
         : (analysisPlanEditor.drawing
           ? `已绘制 ${points.length} 个顶点，点击蓝色起点完成区域闭合。`
           : `ROI 已闭合，共 ${points.length} 个顶点，坐标以 1000 × 563 归一化画布表示。`);
-      $('analysisRoiDraw').textContent = analysisPlanEditor.drawing ? '暂停绘制' : (points.length ? '继续绘制' : '开始绘制');
+      $('analysisRoiDraw').textContent = analysisPlanEditor.drawing ? '绘制中' : '绘制';
       updateAnalysisRoiCamera();
     }
 
@@ -3223,6 +3235,8 @@ std::string_view embeddedIndexHtml() {
       const plans = config.plans;
       const devices = state.devices;
       const plansByDevice = new Map(plans.filter(plan => plan.deviceId).map(plan => [plan.deviceId, plan]));
+      $('analysisRuntimeStart').disabled = config.enabled;
+      $('analysisRuntimeStop').disabled = !config.enabled;
       if (!devices.length) {
         $('analysisPlanTable').innerHTML = '<div class="empty">暂无接入相机，请先在国标设备中添加或接入相机</div>';
         return;
@@ -3232,10 +3246,7 @@ std::string_view embeddedIndexHtml() {
         if (!plan) {
           return `<tr><td>${esc(device.name || device.deviceId)}<br><small>${esc(device.deviceId)}</small></td><td>-</td><td><span class="analysis-status">空闲</span></td><td><button class="btn blue" data-analysis-plan="create" data-device-id="${attr(device.deviceId)}" type="button">布控</button></td></tr>`;
         }
-        const action = plan.armed
-          ? `<button class="btn blue" data-analysis-plan="deploy" data-id="${attr(plan.id)}" type="button">布控</button><button class="btn" data-analysis-plan="toggle" data-id="${attr(plan.id)}" type="button">撤防</button>`
-          : `<button class="btn blue" data-analysis-plan="toggle" data-id="${attr(plan.id)}" type="button">布控</button>`;
-        return `<tr><td>${esc(device.name || device.deviceId)}<br><small>${esc(device.deviceId)}</small></td><td><span class="analysis-type">${esc(analysisTypeLabel(plan.type))}</span></td><td><span class="analysis-status ${plan.armed ? 'armed' : ''}">${plan.armed ? '布控中' : '已撤防'}</span></td><td><div class="actions">${action}</div></td></tr>`;
+        return `<tr><td>${esc(device.name || device.deviceId)}<br><small>${esc(device.deviceId)}</small></td><td><span class="analysis-type">${esc(analysisTypeLabel(plan.type))}</span></td><td><span class="analysis-status armed">布控中</span></td><td><div class="actions"><button class="btn blue" data-analysis-plan="deploy" data-id="${attr(plan.id)}" type="button">布控</button></div></td></tr>`;
       }).join('')}</tbody></table>`;
     }
 
@@ -3851,6 +3862,8 @@ std::string_view embeddedIndexHtml() {
       });
       await saveIntelligence();
     });
+    $('analysisRuntimeStart').addEventListener('click', () => setAnalysisRuntimeEnabled(true));
+    $('analysisRuntimeStop').addEventListener('click', () => setAnalysisRuntimeEnabled(false));
     $('analysisPlanAdd').addEventListener('click', () => {
       if (!fillAnalysisPlanDevices()) {
         show('请先添加可用视频设备');
@@ -3864,22 +3877,18 @@ std::string_view embeddedIndexHtml() {
     $('analysisPlanDevice').addEventListener('change', () => { updateAnalysisRoiCamera(); loadAnalysisRoiPreview(); });
     $('analysisBatchDevicePicker').addEventListener('change', () => { updateAnalysisRoiCamera(); loadAnalysisRoiPreview(); });
     $('analysisRoiDraw').addEventListener('click', () => {
-      analysisPlanEditor.drawing = !analysisPlanEditor.drawing;
+      analysisPlanEditor.drawing = true;
       renderAnalysisRoi();
-      show(analysisPlanEditor.drawing ? '请在画面中依次点击 ROI 顶点，点击蓝色起点完成闭合' : '已暂停 ROI 绘制');
-    });
-    $('analysisRoiUndo').addEventListener('click', () => {
-      analysisPlanEditor.roi.pop();
-      analysisPlanEditor.drawing = analysisPlanEditor.roi.length > 0;
-      renderAnalysisRoi();
+      show('请在画面中依次点击 ROI 顶点，点击蓝色起点完成闭合');
     });
     $('analysisRoiClear').addEventListener('click', () => {
       analysisPlanEditor.roi = [];
       analysisPlanEditor.drawing = false;
       renderAnalysisRoi();
     });
+    $('analysisRoiSave').addEventListener('click', () => $('analysisPlanForm').requestSubmit());
     $('analysisRoiStage').addEventListener('click', event => {
-      if (!analysisPlanEditor.drawing) { show('请先点击“开始绘制”'); return; }
+      if (!analysisPlanEditor.drawing) { show('请先点击“绘制”'); return; }
       const rect = $('analysisRoiStage').getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       const point = {
@@ -3898,7 +3907,6 @@ std::string_view embeddedIndexHtml() {
       points.push(point);
       renderAnalysisRoi();
     });
-    $('analysisRoiPreview').addEventListener('click', () => loadAnalysisRoiPreview());
     $('analysisPlanForm').addEventListener('submit', async event => {
       event.preventDefault();
       const selectedIds = analysisPlanEditor.scope === 'batch'
@@ -3906,6 +3914,7 @@ std::string_view embeddedIndexHtml() {
         : [$('analysisPlanDevice').value].filter(Boolean);
       if (!selectedIds.length) { show('请选择需要配置的相机'); return; }
       if (analysisPlanEditor.roi.length < 3) { show('请绘制至少 3 个顶点的 ROI 防护区'); return; }
+      if (analysisPlanEditor.drawing) { show('请点击蓝色起点闭合 ROI 后保存'); return; }
       const targetTypes = [
         $('analysisTargetPerson').checked ? 'person' : '',
         $('analysisTargetVehicle').checked ? 'vehicle' : ''
@@ -3974,13 +3983,6 @@ std::string_view embeddedIndexHtml() {
       if (button.dataset.analysisPlan === 'deploy') {
         openAnalysisPlanEditor(plan);
         return;
-      }
-      if (button.dataset.analysisPlan === 'toggle') {
-        plan.armed = !plan.armed;
-        if (await saveIntelligence({ silent: true })) {
-          addLog('INFO', plan.armed ? '智能布控' : '智能撤防', plan.name);
-          show(plan.armed ? '布控已启用' : '布控已撤防');
-        }
       }
     });
     $('analysisRefresh').addEventListener('click', () => loadIntelligence());
