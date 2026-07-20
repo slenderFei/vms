@@ -2999,7 +2999,7 @@ std::string_view embeddedIndexHtml() {
         preSeconds: Math.round(bounded(plan?.preSeconds, 0, 0, 300)),
         postSeconds: Math.round(bounded(plan?.postSeconds, 0, 0, 300)),
         armed: toBoolean(plan?.armed),
-        running: plan?.running === undefined ? toBoolean(plan?.armed) : toBoolean(plan?.running),
+        running: toBoolean(plan?.running),
         updatedAt: Math.max(0, Number(plan?.updatedAt) || 0)
       })) : [];
       return {
@@ -3283,7 +3283,7 @@ std::string_view embeddedIndexHtml() {
         if (!plan) {
           return `<tr><td>${esc(device.name || device.deviceId)}<br><small>${esc(device.deviceId)}</small></td><td>-</td><td><span class="analysis-status">空闲</span></td><td><button class="btn blue" data-analysis-plan="create" data-device-id="${attr(device.deviceId)}" type="button">布控</button></td></tr>`;
         }
-        const controls = `<button class="btn blue" data-analysis-plan="deploy" data-id="${attr(plan.id)}" type="button">布控</button><button class="btn" data-analysis-plan="start" data-id="${attr(plan.id)}" type="button" ${plan.running ? 'disabled' : ''}>启动</button><button class="btn red" data-analysis-plan="stop" data-id="${attr(plan.id)}" type="button" ${plan.running ? '' : 'disabled'}>停止</button>`;
+        const controls = `<button class="btn blue" data-analysis-plan="deploy" data-id="${attr(plan.id)}" type="button">布控</button><button class="btn" data-analysis-plan="start" data-id="${attr(plan.id)}" type="button">启动</button><button class="btn red" data-analysis-plan="stop" data-id="${attr(plan.id)}" type="button">停止</button>`;
         return `<tr><td>${esc(device.name || device.deviceId)}<br><small>${esc(device.deviceId)}</small></td><td><span class="analysis-type">${esc(analysisTypeLabel(plan.type))}</span></td><td><span class="analysis-status ${plan.running ? 'armed' : ''}">${plan.running ? '布控中' : '已停止'}</span></td><td><div class="actions">${controls}</div></td></tr>`;
       }).join('')}</tbody></table>`;
     }
