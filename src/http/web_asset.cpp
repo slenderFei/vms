@@ -1900,6 +1900,7 @@ std::string_view embeddedIndexHtml() {
     let mapPan = null;
     let mapSuppressClick = false;
     let analysisPlanEditor = { mode: 'create', scope: 'single', planId: '', roi: [], drawing: false };
+    const analysisPlanRuntimeStates = new Map();
     let analysisSelectedEventId = '';
 
     function loadJson(key, fallback) {
@@ -3278,13 +3279,19 @@ std::string_view embeddedIndexHtml() {
         $('analysisPlanTable').innerHTML = '<div class="empty">暂无接入相机，请先在国标设备中添加或接入相机</div>';
         return;
       }
-      $('analysisPlanTable').innerHTML = `<table><thead><tr><th>接入相机</th><th>算法类型</th><th>布控状态</th><th>操作</th></tr></thead><tbody>${devices.map(device => {
+      $('analysisPlanTable').innerHTML = `<table><thead><tr><th>接入相机</th><th>算法类型</th><th>状态</th><th>操作</th></tr></thead><tbody>${devices.map(device => {
         const plan = plansByDevice.get(device.deviceId);
         if (!plan) {
           return `<tr><td>${esc(device.name || device.deviceId)}<br><small>${esc(device.deviceId)}</small></td><td>-</td><td><span class="analysis-status">空闲</span></td><td><button class="btn blue" data-analysis-plan="create" data-device-id="${attr(device.deviceId)}" type="button">布控</button></td></tr>`;
         }
-        const controls = `<button class="btn blue" data-analysis-plan="deploy" data-id="${attr(plan.id)}" type="button">布控</button><button class="btn" data-analysis-plan="start" data-id="${attr(plan.id)}" type="button">启动</button><button class="btn red" data-analysis-plan="stop" data-id="${attr(plan.id)}" type="button">停止</button>`;
-        return `<tr><td>${esc(device.name || device.deviceId)}<br><small>${esc(device.deviceId)}</small></td><td><span class="analysis-type">${esc(analysisTypeLabel(plan.type))}</span></td><td><span class="analysis-status ${plan.running ? 'armed' : ''}">${plan.running ? '布控中' : '已停止'}</span></td><td><div class="actions">${controls}</div></td></tr>`;
+        const runtimeState = analysisPlanRuntimeStates.get(plan.id) || (plan.running ? 'running' : 'idle');
+        const status = runtimeState === 'starting' ? '启动中' : runtimeState === 'running' ? '分析中' : runtimeState === 'failed' ? '启动失败' : '空闲';
+        const statusClass = runtimeState === 'running' ? 'armed' : runtimeState === 'failed' ? 'alert' : '';
+        const startLabel = runtimeState === 'starting' ? '启动中' : runtimeState === 'running' ? '已启动' : '启动';
+        const startDisabled = runtimeState === 'starting' || runtimeState === 'running';
+        const stopDisabled = runtimeState !== 'running';
+        const controls = `<button class="btn blue" data-analysis-plan="deploy" data-id="${attr(plan.id)}" type="button">布控</button><button class="btn" data-analysis-plan="start" data-id="${attr(plan.id)}" type="button" ${startDisabled ? 'disabled' : ''}>${startLabel}</button><button class="btn red" data-analysis-plan="stop" data-id="${attr(plan.id)}" type="button" ${stopDisabled ? 'disabled' : ''}>停止</button>`;
+        return `<tr><td>${esc(device.name || device.deviceId)}<br><small>${esc(device.deviceId)}</small></td><td><span class="analysis-type">${esc(analysisTypeLabel(plan.type))}</span></td><td><span class="analysis-status ${statusClass}">${status}</span></td><td><div class="actions">${controls}</div></td></tr>`;
       }).join('')}</tbody></table>`;
     }
 
@@ -4034,13 +4041,38 @@ std::string_view embeddedIndexHtml() {
         openAnalysisPlanEditor(plan);
         return;
       }
-      if (button.dataset.analysisPlan === 'start' || button.dataset.analysisPlan === 'stop') {
-        plan.running = button.dataset.analysisPlan === 'start';
-        plan.updatedAt = Date.now();
+      if (button.dataset.analysisPlan === 'start') {
+        analysisPlanRuntimeStates.set(plan.id, 'starting');
+        renderIntelligence();
+        const startingPlan = state.intelligence.plans.find(item => item.id === plan.id);
+        if (!startingPlan) return;
+        startingPlan.running = true;
+        startingPlan.updatedAt = Date.now();
         if (await saveIntelligence({ silent: true })) {
-          const action = plan.running ? '启动' : '停止';
-          addLog('INFO', `${action}单相机智能分析`, plan.name);
-          show(`${plan.name} 智能分析已${action}`);
+          analysisPlanRuntimeStates.delete(plan.id);
+          renderIntelligence();
+          addLog('INFO', '启动单相机智能分析', plan.name);
+          show(`${plan.name} 智能分析已启动`);
+        } else {
+          const failedPlan = state.intelligence.plans.find(item => item.id === plan.id);
+          if (failedPlan) failedPlan.running = false;
+          analysisPlanRuntimeStates.set(plan.id, 'failed');
+          renderIntelligence();
+          show(`${plan.name} 智能分析启动失败`);
+        }
+      }
+      if (button.dataset.analysisPlan === 'stop') {
+        plan.running = false;
+        plan.updatedAt = Date.now();
+        analysisPlanRuntimeStates.delete(plan.id);
+        if (await saveIntelligence({ silent: true })) {
+          addLog('INFO', '停止单相机智能分析', plan.name);
+          show(`${plan.name} 智能分析已停止`);
+        } else {
+          const failedPlan = state.intelligence.plans.find(item => item.id === plan.id);
+          if (failedPlan) failedPlan.running = true;
+          renderIntelligence();
+          show(`${plan.name} 智能分析停止失败`);
         }
       }
     });
