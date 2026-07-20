@@ -79,6 +79,7 @@ token is non-empty, the same value must be supplied in the JSON payload.
   "level": "重要",
   "confidence": 93,
   "description": "人员进入周界区域",
+  "boxes": [{"x": 0.18, "y": 0.24, "width": 0.22, "height": 0.53, "label": "person", "confidence": 93}],
   "triggerSnapshotUrl": "https://analysis-host/evidence/20260717/trigger.jpg",
   "recoverySnapshotUrl": "https://analysis-host/evidence/20260717/recovery.jpg",
   "videoUrl": "https://analysis-host/evidence/20260717/record.mp4",
@@ -93,6 +94,12 @@ Confidence is normalized to the 0-100 range. `snapshotUrl` and `clipUrl` remain
 accepted as backward-compatible aliases for `triggerSnapshotUrl` and `videoUrl`.
 Use `status: "triggered"` for an active event, or send the recovery fields with
 `status: "recovered"` once the rule is cleared.
+
+`boxes` is optional. Supply an array of detection rectangles to show real-time
+boxes over the selected camera. Coordinates may be normalized `0..1`, or source
+pixel coordinates when each box (or the event) includes `frameWidth` and
+`frameHeight`. Each box may include `x`, `y`, `width`, `height`, `label`, and
+`confidence`. `detections` is accepted as an alias for `boxes`.
 
 ## Evidence Chain
 

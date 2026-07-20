@@ -326,6 +326,9 @@ std::string_view embeddedIndexHtml() {
     tbody tr:hover {
       background: #eef3f7;
     }
+    tbody tr.active-row {
+      background: #eef6fb;
+    }
     .online { color: var(--green); }
     .offline { color: #a8b3bd; }
     .name-link {
@@ -1066,6 +1069,10 @@ std::string_view embeddedIndexHtml() {
     .analysis-status.armed::before { background: var(--green); }
     .analysis-status.alert { color: #c76700; }
     .analysis-status.alert::before { background: var(--orange); }
+    .analysis-status.pending { color: #2d78b8; }
+    .analysis-status.pending::before { background: var(--blue); }
+    .analysis-status.failed { color: #c13c3c; }
+    .analysis-status.failed::before { background: var(--red); }
     .analysis-type {
       display: inline-block;
       min-width: 62px;
@@ -1090,9 +1097,151 @@ std::string_view embeddedIndexHtml() {
       color: #667788;
       background: #f5f8fa;
     }
-    .monitor-toolbar { flex-wrap: wrap; }
-    .monitor-toolbar .analysis-scope { margin-right: 4px; }
-    .monitor-toolbar .input[type="date"] { width: 142px; }
+    .analysis-toolbar { flex-wrap: wrap; }
+    .analysis-toolbar .input[type="date"] { width: 142px; }
+    .analysis-toolbar .select { min-width: 120px; }
+    .analysis-toolbar .input.search { width: 190px; }
+    .analysis-workbench {
+      display: grid;
+      grid-template-columns: minmax(250px, 280px) minmax(0, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .analysis-camera-tree {
+      min-width: 0;
+      background: #fff;
+      border: 1px solid var(--line);
+      overflow: hidden;
+    }
+    .analysis-camera-list {
+      max-height: calc(100vh - 300px);
+      overflow: auto;
+    }
+    .analysis-camera-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 11px 14px;
+      color: inherit;
+      text-align: left;
+      background: #fff;
+      border: 0;
+      border-bottom: 1px solid #edf1f4;
+      cursor: pointer;
+    }
+    .analysis-camera-item:hover { background: #f3f8fb; }
+    .analysis-camera-item.active { background: #eef6fb; }
+    .analysis-camera-main { min-width: 0; }
+    .analysis-camera-main b, .analysis-camera-main small {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .analysis-camera-main b { color: #3f4e5b; font-size: 13px; }
+    .analysis-camera-main small { margin-top: 3px; color: #788695; font-size: 12px; }
+    .analysis-camera-pill {
+      flex-shrink: 0;
+      padding: 2px 6px;
+      color: #456171;
+      background: #eef5f8;
+      border: 1px solid #cfe0e8;
+      border-radius: 3px;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .analysis-live-content {
+      min-width: 0;
+      display: grid;
+      gap: 8px;
+    }
+    .analysis-live-bottom {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(320px, .88fr);
+      gap: 8px;
+    }
+    .analysis-live-stage {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      background:
+        linear-gradient(90deg, rgba(255,255,255,.08) 1px, transparent 1px) 0 0 / 10% 100%,
+        linear-gradient(rgba(255,255,255,.08) 1px, transparent 1px) 0 0 / 100% 10%,
+        linear-gradient(135deg, #304857, #172c39);
+      border: 1px solid #718594;
+    }
+    .analysis-live-stage::before {
+      content: "LIVE";
+      position: absolute;
+      top: 10px;
+      left: 11px;
+      z-index: 4;
+      padding: 3px 6px;
+      color: #fff;
+      background: #c94242;
+      border-radius: 2px;
+      font: 700 11px/1 Arial, sans-serif;
+    }
+    .analysis-live-stage::after {
+      content: attr(data-camera);
+      position: absolute;
+      right: 10px;
+      bottom: 8px;
+      z-index: 4;
+      color: rgba(255,255,255,.78);
+      font-size: 12px;
+      pointer-events: none;
+    }
+    .analysis-live-stage video {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #172c39;
+      pointer-events: none;
+    }
+    .analysis-live-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+    }
+    .analysis-live-box {
+      position: absolute;
+      border: 2px solid #39c7ff;
+      background: rgba(57, 199, 255, .10);
+      border-radius: 2px;
+    }
+    .analysis-live-box.critical {
+      border-color: #d54141;
+      background: rgba(213, 65, 65, .12);
+    }
+    .analysis-live-box-label {
+      position: absolute;
+      left: 0;
+      top: -18px;
+      padding: 2px 5px;
+      color: #fff;
+      background: rgba(17, 25, 31, .82);
+      border-radius: 2px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .analysis-live-empty {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      color: #dce6ef;
+      background: rgba(16, 27, 36, .38);
+      text-align: center;
+    }
     .analysis-workspace {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(380px, .82fr);
@@ -1135,6 +1284,7 @@ std::string_view embeddedIndexHtml() {
       cursor: pointer;
     }
     .analysis-live-item:hover { background: #f3f8fb; }
+    .analysis-live-item.active { background: #eef7fb; box-shadow: inset 3px 0 0 var(--blue); }
     .analysis-live-item:last-child { border-bottom: 0; }
     .analysis-live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--orange); }
     .analysis-live-item.critical .analysis-live-dot { background: #d54141; }
@@ -1264,7 +1414,7 @@ std::string_view embeddedIndexHtml() {
     .event-evidence { padding: 11px; background: #f7fafc; border: 1px solid #d9e3e9; }
     .event-evidence .evidence-hash { max-width: none; }
     @media (max-width: 1000px) {
-      .analysis-workspace, .analysis-layout { grid-template-columns: 1fr; }
+      .analysis-workbench, .analysis-workspace, .analysis-layout, .analysis-live-bottom { grid-template-columns: 1fr; }
     }
     .form-panel {
       padding: 18px;
@@ -1333,8 +1483,9 @@ std::string_view embeddedIndexHtml() {
       <button class="nav-item" data-view="split"><span class="nav-icon">▦</span>分屏展示</button>
       <button class="nav-item" data-view="map"><span class="nav-icon">◆</span>电子地图</button>
       <button class="nav-item" data-view="intelligence"><span class="nav-icon">◉</span>智能布控</button>
+      <button class="nav-item" data-view="analysis"><span class="nav-icon">▲</span>智能分析</button>
+      <button class="nav-item" data-view="alarm-records"><span class="nav-icon">▤</span>报警记录</button>
       <button class="nav-item" data-view="cloud"><span class="nav-icon">☁</span>云端录像</button>
-      <button class="nav-item" data-view="alarm"><span class="nav-icon">▲</span>智能分析</button>
       <button class="nav-item" data-view="cascade"><span class="nav-icon">↥</span>国标级联</button>
       <button class="nav-item" data-view="users"><span class="nav-icon">●</span>用户管理</button>
       <button class="nav-item" data-view="logs"><span class="nav-icon">▣</span>操作日志</button>
@@ -1531,31 +1682,67 @@ std::string_view embeddedIndexHtml() {
         <div class="pager"><span id="cloudTotal">共 0 条</span><span>‹</span><b>1</b><span>›</span></div>
       </section>
 
-      <section id="alarmView" class="hidden">
+      <section id="analysisView" class="hidden">
         <div class="page-title">智能分析</div>
         <div class="module-strip">
-          <div class="module-stat"><span>实时报警</span><b id="monitorLiveCount">0</b></div>
-          <div class="module-stat"><span>待确认</span><b id="monitorPendingCount">0</b></div>
-          <div class="module-stat"><span>已恢复</span><b id="monitorRecoveredCount">0</b></div>
-          <div class="module-stat"><span>历史记录</span><b id="monitorHistoryCount">0</b></div>
+          <div class="module-stat"><span>相机</span><b id="analysisCameraCount">0</b></div>
+          <div class="module-stat"><span>实况报警</span><b id="analysisLiveCount">0</b></div>
+          <div class="module-stat"><span>待确认</span><b id="analysisPendingCount">0</b></div>
+          <div class="module-stat"><span>历史记录</span><b id="analysisHistoryCount">0</b></div>
         </div>
-        <div class="toolbar monitor-toolbar">
-          <div class="analysis-scope"><button class="active" data-monitor-mode="live" type="button">实况监测</button><button data-monitor-mode="history" type="button">记录回溯</button></div>
-          <label>检索 <input class="input search" id="monitorKeyword" placeholder="相机 / 布控 / 事件"></label>
-          <label>级别 <select class="select" id="monitorLevel"><option value="">全部级别</option><option value="紧急">紧急</option><option value="重要">重要</option><option value="提示">提示</option></select></label>
-          <label>状态 <select class="select" id="monitorStatus"><option value="">全部状态</option><option value="triggered">触发中</option><option value="recovered">已恢复</option></select></label>
-          <label>开始 <input class="input" id="monitorStart" type="date"></label>
-          <label>结束 <input class="input" id="monitorEnd" type="date"></label>
-          <button class="btn blue" id="monitorRefresh" type="button">刷新</button>
+        <div class="analysis-workbench">
+          <aside class="analysis-camera-tree">
+            <div class="side-head"><span>相机树</span><span id="analysisCameraTotal">0 台</span></div>
+            <div class="analysis-camera-list" id="analysisCameraTree"></div>
+          </aside>
+          <section class="analysis-live-content">
+            <section class="analysis-panel">
+              <div class="analysis-panel-head"><span id="analysisLiveTitle">实况监测</span><div class="actions"><label style="display:inline-flex;align-items:center;gap:6px;color:#5b6976;font-weight:400"><input id="analysisShowBoxes" type="checkbox" checked>显示检测框</label></div></div>
+              <div class="analysis-live-stage" id="analysisLiveStage" data-camera="请选择相机">
+                <video id="analysisLiveVideo" muted playsinline autoplay></video>
+                <div class="analysis-live-overlay" id="analysisLiveOverlay"></div>
+                <div class="analysis-live-empty hidden" id="analysisLiveEmpty">请选择相机开始实时分析</div>
+              </div>
+            </section>
+            <div class="analysis-live-bottom">
+              <section class="analysis-panel">
+                <div class="analysis-panel-head"><span>实况报警</span><span id="analysisLiveAlarmCount" class="analysis-status alert">0 条</span></div>
+                <div class="analysis-live-list" id="analysisLiveList"></div>
+              </section>
+              <section class="analysis-panel">
+                <div class="analysis-panel-head"><span>证据链</span><span id="analysisLiveEvidenceState" class="analysis-status">SHA-256</span></div>
+                <div class="table-wrap" id="analysisLiveDetail"></div>
+              </section>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section id="alarmRecordsView" class="hidden">
+        <div class="page-title">报警记录</div>
+        <div class="module-strip">
+          <div class="module-stat"><span>总记录</span><b id="alarmRecordTotalCount">0</b></div>
+          <div class="module-stat"><span>触发中</span><b id="alarmRecordTriggeredCount">0</b></div>
+          <div class="module-stat"><span>已恢复</span><b id="alarmRecordRecoveredCount">0</b></div>
+          <div class="module-stat"><span>待确认</span><b id="alarmRecordPendingCount">0</b></div>
+        </div>
+        <div class="toolbar analysis-toolbar">
+          <label>相机 <select class="select" id="alarmRecordDevice"></select></label>
+          <label>事件 <select class="select" id="alarmRecordType"></select></label>
+          <label>状态 <select class="select" id="alarmRecordStatus"></select></label>
+          <label>级别 <select class="select" id="alarmRecordLevel"></select></label>
+          <label>开始 <input class="input" id="alarmRecordStart" type="date"></label>
+          <label>结束 <input class="input" id="alarmRecordEnd" type="date"></label>
+          <button class="btn blue" id="alarmRecordRefresh" type="button">刷新</button>
         </div>
         <div class="analysis-layout">
           <div>
-            <div class="analysis-section-title"><span id="monitorTableTitle">实况监测</span><span id="monitorTotal" class="analysis-status alert">0 条</span></div>
-            <div class="table-wrap" id="monitorTable"></div>
+            <div class="analysis-section-title"><span>报警列表</span><span id="alarmRecordTotal" class="analysis-status alert">0 条</span></div>
+            <div class="table-wrap" id="alarmRecordTable"></div>
           </div>
           <div>
-            <div class="analysis-section-title"><span>证据链审计</span><span id="monitorEvidenceState" class="analysis-status">SHA-256</span></div>
-            <div class="table-wrap" id="monitorEvidenceTable"></div>
+            <div class="analysis-section-title"><span>记录详情</span><span id="alarmRecordDetailState" class="analysis-status">SHA-256</span></div>
+            <div class="table-wrap" id="alarmRecordDetail"></div>
           </div>
         </div>
       </section>
@@ -1894,6 +2081,10 @@ std::string_view embeddedIndexHtml() {
     let flvInstance = null;
     let roiPreviewHls = null;
     let roiPreviewRequestId = 0;
+    let analysisLiveHls = null;
+    let analysisLivePreviewRequestId = 0;
+    let analysisLivePreviewDeviceId = '';
+    let alarmRecordSelectedId = '';
     let webrtcSession = null;
     let currentPreview = null;
     let mapDrag = null;
@@ -1933,7 +2124,9 @@ std::string_view embeddedIndexHtml() {
       cascade: loadJson('vmsLiteCascade', defaultCascade),
       intelligence: loadJson('vmsLiteIntelligence', defaultIntelligence),
       intelligenceEvents: [],
-      analysisMonitorMode: 'live',
+      analysisLiveDeviceId: '',
+      analysisLiveEventId: '',
+      analysisShowBoxes: true,
       users: loadJson('vmsLiteUsers', defaultUsers),
       logs: loadJson('vmsLiteLogs', []),
       alarms: loadJson('vmsLiteAlarms', [])
@@ -2015,7 +2208,8 @@ std::string_view embeddedIndexHtml() {
       });
       state.alarms = state.alarms.slice(0, 200);
       saveJson('vmsLiteAlarms', state.alarms);
-      if (state.currentView === 'alarm') renderAlarms();
+      if (state.currentView === 'analysis') renderAnalysisLive();
+      if (state.currentView === 'alarm-records') renderAlarmRecords();
     }
 
     async function api(path, options) {
@@ -2047,6 +2241,7 @@ std::string_view embeddedIndexHtml() {
     }
 
     function setView(view) {
+      if (state.currentView === 'analysis' && view !== 'analysis') stopAnalysisLivePreview();
       state.currentView = view;
       const views = {
         overview: 'overviewView',
@@ -2055,8 +2250,9 @@ std::string_view embeddedIndexHtml() {
         split: 'splitView',
         map: 'mapView',
         intelligence: 'intelligenceView',
+        analysis: 'analysisView',
+        'alarm-records': 'alarmRecordsView',
         cloud: 'cloudView',
-        alarm: 'alarmView',
         cascade: 'cascadeView',
         users: 'usersView',
         logs: 'logsView',
@@ -2068,7 +2264,7 @@ std::string_view embeddedIndexHtml() {
       document.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('active', item.dataset.view === activeView));
       $(views[view] || 'overviewView').classList.remove('hidden');
       renderCurrentModule(true);
-      if (view === 'intelligence' || view === 'alarm' || view === 'config') loadIntelligence({ silent: true });
+      if (view === 'intelligence' || view === 'analysis' || view === 'alarm-records' || view === 'config') loadIntelligence({ silent: true });
     }
 
     function loadScript(src, globalName) {
@@ -2315,7 +2511,7 @@ std::string_view embeddedIndexHtml() {
           if (fresh) renderChannels(fresh);
         }
         renderCurrentModule(false);
-        if (state.currentView === 'intelligence' || state.currentView === 'alarm') loadIntelligence({ silent: true });
+        if (state.currentView === 'intelligence' || state.currentView === 'analysis' || state.currentView === 'alarm-records') loadIntelligence({ silent: true });
         $('rxRate').textContent = (Math.random() * .2 + .05).toFixed(3) + ' Mbps';
         $('txRate').textContent = (Math.random() * .2 + .05).toFixed(3) + ' Mbps';
       } catch (err) { show(err.message); }
@@ -2329,7 +2525,13 @@ std::string_view embeddedIndexHtml() {
         renderIntelligence();
       }
       if (state.currentView === 'cloud') renderCloud();
-      if (state.currentView === 'alarm') renderAlarms();
+      if (state.currentView === 'analysis') {
+        startAnalysisLivePolling();
+        renderAnalysisLive();
+      } else {
+        stopAnalysisLivePolling();
+      }
+      if (state.currentView === 'alarm-records') renderAlarmRecords();
       if (state.currentView === 'cascade') {
         if (full) fillCascadeForm();
         renderCascade();
@@ -2969,6 +3171,120 @@ std::string_view embeddedIndexHtml() {
       return labels[type] || type || '自定义分析';
     }
 
+    function analysisEventStatus(event) {
+      return event?.status === 'recovered' || Number(event?.recoveryTime) > 0 || Boolean(event?.recoverySnapshotUrl)
+        ? 'recovered'
+        : 'triggered';
+    }
+
+    function analysisScaleBoxValue(value, axis, basis, normalized) {
+      const num = Number(value);
+      if (!Number.isFinite(num)) return null;
+      if (normalized) {
+        return Math.abs(num) <= 1 ? num * 100 : num;
+      }
+      const scale = Number(basis) > 0 ? Number(basis) : axis === 'x' ? 1000 : 563;
+      return Math.abs(num) <= 1 ? num * 100 : num / scale * 100;
+    }
+
+    function analysisEventBoxes(event) {
+      const rawBoxes = Array.isArray(event?.boxes)
+        ? event.boxes
+        : Array.isArray(event?.detections)
+          ? event.detections
+          : Array.isArray(event?.objects)
+            ? event.objects
+            : [];
+      const frameWidth = Number(event?.frameWidth || event?.videoWidth || event?.sourceWidth || event?.width) || 0;
+      const frameHeight = Number(event?.frameHeight || event?.videoHeight || event?.sourceHeight || event?.height) || 0;
+      return rawBoxes.map((box, index) => {
+        const raw = Array.isArray(box) ? { x: box[0], y: box[1], width: box[2], height: box[3] } : (box && typeof box === 'object' ? box : {});
+        let x = raw.x ?? raw.left ?? raw.x1;
+        let y = raw.y ?? raw.top ?? raw.y1;
+        let width = raw.width ?? raw.w;
+        let height = raw.height ?? raw.h;
+        if (raw.x1 !== undefined && raw.x2 !== undefined) {
+          x = raw.x1;
+          width = raw.x2 - raw.x1;
+        }
+        if (raw.y1 !== undefined && raw.y2 !== undefined) {
+          y = raw.y1;
+          height = raw.y2 - raw.y1;
+        }
+        if (width === undefined && raw.x2 !== undefined && x !== undefined) {
+          width = raw.x2 - x;
+        }
+        if (height === undefined && raw.y2 !== undefined && y !== undefined) {
+          height = raw.y2 - y;
+        }
+        if (x === undefined || y === undefined || width === undefined || height === undefined) return null;
+        const normalized = raw.normalized === true || raw.normalized === 1 || raw.percent === true || raw.unit === '%' || String(raw.unit || '').toLowerCase() === 'percent';
+        const left = analysisScaleBoxValue(x, 'x', frameWidth, normalized);
+        const top = analysisScaleBoxValue(y, 'y', frameHeight, normalized);
+        const boxWidth = analysisScaleBoxValue(width, 'x', frameWidth, normalized);
+        const boxHeight = analysisScaleBoxValue(height, 'y', frameHeight, normalized);
+        if (![left, top, boxWidth, boxHeight].every(Number.isFinite)) return null;
+        return {
+          id: String(raw.id || raw.trackId || index).slice(0, 48),
+          left: Math.max(0, Math.min(100, left)),
+          top: Math.max(0, Math.min(100, top)),
+          width: Math.max(1, Math.min(100, boxWidth)),
+          height: Math.max(1, Math.min(100, boxHeight)),
+          label: String(raw.label || raw.name || raw.type || analysisTypeLabel(event?.type) || '目标').slice(0, 32),
+          score: Number(raw.score ?? raw.confidence ?? raw.probability ?? event?.confidence ?? 0) || 0
+        };
+      }).filter(Boolean);
+    }
+
+    function analysisEventHtml(event) {
+      if (!event) {
+        return '<div class="empty">暂无可查看的报警记录</div>';
+      }
+      const plan = state.intelligence.plans.find(item => item.id === event.planId);
+      const device = state.devices.find(item => item.deviceId === event.deviceId);
+      const acknowledgement = analysisEventAcknowledgement(event);
+      const triggerSnapshotUrl = event.triggerSnapshotUrl || event.snapshotUrl || '';
+      const recoverySnapshotUrl = event.recoverySnapshotUrl || '';
+      const videoUrl = event.videoUrl || event.clipUrl || '';
+      const boxes = analysisEventBoxes(event);
+      const lifecycle = analysisEventStatus(event);
+      const evidence = [triggerSnapshotUrl ? `<a class="link-text" href="${attr(triggerSnapshotUrl)}" target="_blank" rel="noreferrer">触发图</a>` : '未提供触发图', recoverySnapshotUrl ? `<a class="link-text" href="${attr(recoverySnapshotUrl)}" target="_blank" rel="noreferrer">恢复图</a>` : '未恢复/无恢复图', videoUrl ? `<a class="link-text" href="${attr(videoUrl)}" target="_blank" rel="noreferrer">视频记录</a>` : '未提供视频'].join('　');
+      return `<div class="event-detail-grid"><dt>报警编号</dt><dd>${esc(event.id || '-')}</dd><dt>报警状态</dt><dd><span class="analysis-status ${lifecycle === 'recovered' ? 'armed' : 'alert'}">${lifecycle === 'recovered' ? `已恢复${event.recoveryTime ? ` · ${fmtTime(event.recoveryTime)}` : ''}` : '触发中'}</span></dd><dt>确认状态</dt><dd>${acknowledgement ? `已确认 · ${fmtTime(acknowledgement.time)}` : '待确认'}</dd><dt>触发时间</dt><dd>${fmtTime(event.time)}</dd><dt>相机 / 方案</dt><dd>${esc(device?.name || event.deviceId || '-')} / ${esc(plan?.name || event.planId || '-')}</dd><dt>事件内容</dt><dd><span class="analysis-type">${esc(analysisTypeLabel(event.type))}</span> ${esc(event.description || '-')} · ${esc(event.level || '-')} · ${Number(event.confidence) || 0}%</dd><dt>检测框</dt><dd>${boxes.length ? `${boxes.length} 个${boxes[0]?.label ? ` · ${esc(boxes[0].label)}` : ''}` : '未提供'}</dd><dt>ROI / 取证</dt><dd>${plan?.roi?.length >= 3 ? `${plan.roi.length} 点 ROI` : '未绑定 ROI'} · 前 ${plan?.preSeconds ?? 0}s / 后 ${plan?.postSeconds ?? 0}s</dd><dt>证据文件</dt><dd>${evidence}</dd><dt>证据链</dt><dd><div class="event-evidence"><div>当前：<span class="evidence-hash" title="${attr(event.chainHash || '')}">${esc(event.chainHash || '-')}</span></div><div>前序：<span class="evidence-hash" title="${attr(event.prevHash || '')}">${esc(event.prevHash || '链起点')}</span></div><div style="margin-top:7px;color:#70808e;font-size:12px">来源：${esc(event.source || '-')} · SHA-256 不可篡改链</div></div></dd></div>`;
+    }
+
+    function analysisRecordTypeOptions() {
+      const known = [
+        ['', '全部事件'],
+        ['person', '人员检测'],
+        ['vehicle', '车辆检测'],
+        ['intrusion', '区域入侵'],
+        ['line-crossing', '越界检测'],
+        ['parking', '违停检测'],
+        ['smoke-fire', '烟火检测'],
+        ['face', '人脸检测']
+      ];
+      const knownValues = new Set(known.map(item => item[0]));
+      const extras = Array.from(new Set(state.intelligenceEvents.map(event => event.type).filter(type => type && !knownValues.has(type)))).sort();
+      return known.concat(extras.map(type => [type, analysisTypeLabel(type)]));
+    }
+
+    function analysisEventRecordStatusOptions() {
+      return [
+        ['', '全部状态'],
+        ['triggered', '触发中'],
+        ['recovered', '已恢复']
+      ];
+    }
+
+    function analysisEventRecordLevelOptions() {
+      return [
+        ['', '全部级别'],
+        ['紧急', '紧急'],
+        ['重要', '重要'],
+        ['提示', '提示']
+      ];
+    }
+
     function normalizeIntelligence(value) {
       const raw = value && typeof value === 'object' ? value : {};
       const toBoolean = input => input === true || input === 1 || input === '1' || input === 'true';
@@ -3022,7 +3338,8 @@ std::string_view embeddedIndexHtml() {
         state.intelligenceEvents = Array.isArray(events.events) ? events.events : [];
         saveJson('vmsLiteIntelligence', state.intelligence);
         if (state.currentView === 'intelligence') renderIntelligence();
-        if (state.currentView === 'alarm') renderAlarms();
+        if (state.currentView === 'analysis') renderAnalysisLive();
+        if (state.currentView === 'alarm-records') renderAlarmRecords();
         if (state.currentView === 'config') fillIntelligenceForm();
       } catch (err) {
         if (!options.silent) show(err.message);
@@ -3039,7 +3356,8 @@ std::string_view embeddedIndexHtml() {
         saveJson('vmsLiteIntelligence', state.intelligence);
         if (!options.silent) show('VideoPipe 运行时配置已保存');
         if (state.currentView === 'intelligence') renderIntelligence();
-        if (state.currentView === 'alarm') renderAlarms();
+        if (state.currentView === 'analysis') renderAnalysisLive();
+        if (state.currentView === 'alarm-records') renderAlarmRecords();
         if (state.currentView === 'config') fillIntelligenceForm();
         return true;
       } catch (err) {
@@ -3243,14 +3561,13 @@ std::string_view embeddedIndexHtml() {
     function openAnalysisEvent(event) {
       if (!event) return;
       analysisSelectedEventId = event.id;
-      const plan = state.intelligence.plans.find(item => item.id === event.planId);
-      const device = state.devices.find(item => item.deviceId === event.deviceId);
       const acknowledgement = analysisEventAcknowledgement(event);
-      const triggerSnapshotUrl = event.triggerSnapshotUrl || event.snapshotUrl || '';
-      const recoverySnapshotUrl = event.recoverySnapshotUrl || '';
-      const videoUrl = event.videoUrl || event.clipUrl || '';
-      const evidence = [triggerSnapshotUrl ? `<a class="link-text" href="${attr(triggerSnapshotUrl)}" target="_blank" rel="noreferrer">触发图</a>` : '未提供触发图', recoverySnapshotUrl ? `<a class="link-text" href="${attr(recoverySnapshotUrl)}" target="_blank" rel="noreferrer">恢复图</a>` : '未恢复/无恢复图', videoUrl ? `<a class="link-text" href="${attr(videoUrl)}" target="_blank" rel="noreferrer">视频记录</a>` : '未提供视频'].join('　');
-      $('analysisEventDetail').innerHTML = `<div class="event-detail-grid"><dt>报警编号</dt><dd>${esc(event.id || '-')}</dd><dt>报警状态</dt><dd><span class="analysis-status ${acknowledgement ? 'armed' : 'alert'}">${acknowledgement ? `已确认 · ${fmtTime(acknowledgement.time)}` : '待确认'}</span></dd><dt>触发时间</dt><dd>${fmtTime(event.time)}</dd><dt>相机 / 方案</dt><dd>${esc(device?.name || event.deviceId || '-')} / ${esc(plan?.name || event.planId || '-')}</dd><dt>事件内容</dt><dd><span class="analysis-type">${esc(analysisTypeLabel(event.type))}</span> ${esc(event.description || '-')} · ${Number(event.confidence) || 0}%</dd><dt>ROI / 取证</dt><dd>${plan?.roi?.length >= 3 ? `${plan.roi.length} 点 ROI` : '未绑定 ROI'} · 前 ${plan?.preSeconds ?? 0}s / 后 ${plan?.postSeconds ?? 0}s</dd><dt>证据文件</dt><dd>${evidence}</dd><dt>证据链</dt><dd><div class="event-evidence"><div>当前：<span class="evidence-hash" title="${attr(event.chainHash || '')}">${esc(event.chainHash || '-')}</span></div><div>前序：<span class="evidence-hash" title="${attr(event.prevHash || '')}">${esc(event.prevHash || '链起点')}</span></div><div style="margin-top:7px;color:#70808e;font-size:12px">来源：${esc(event.source || '-')} · SHA-256 不可篡改链</div></div></dd></div>`;
+      if (state.currentView === 'analysis') renderAnalysisLive();
+      if (state.currentView === 'alarm-records') {
+        alarmRecordSelectedId = event.id;
+        renderAlarmRecords();
+      }
+      $('analysisEventDetail').innerHTML = analysisEventHtml(event);
       $('analysisEventAcknowledge').disabled = Boolean(acknowledgement);
       $('analysisEventAcknowledge').textContent = acknowledgement ? '已确认' : '确认报警';
       openModal('analysisEventModal');
@@ -3263,6 +3580,8 @@ std::string_view embeddedIndexHtml() {
       if (await saveIntelligence({ silent: true })) {
         addLog('INFO', '确认智能报警', event.id);
         show('报警已确认，原始证据链未被修改');
+        if (state.currentView === 'analysis') renderAnalysisLive();
+        if (state.currentView === 'alarm-records') renderAlarmRecords();
         openAnalysisEvent(event);
       }
     }
@@ -3286,7 +3605,7 @@ std::string_view embeddedIndexHtml() {
         }
         const runtimeState = analysisPlanRuntimeStates.get(plan.id) || (plan.running ? 'running' : 'idle');
         const status = runtimeState === 'starting' ? '启动中' : runtimeState === 'running' ? '分析中' : runtimeState === 'failed' ? '启动失败' : '空闲';
-        const statusClass = runtimeState === 'running' ? 'armed' : runtimeState === 'failed' ? 'alert' : '';
+        const statusClass = runtimeState === 'running' ? 'armed' : runtimeState === 'failed' ? 'failed' : runtimeState === 'starting' ? 'pending' : '';
         const startLabel = runtimeState === 'starting' ? '启动中' : runtimeState === 'running' ? '已启动' : '启动';
         const startDisabled = runtimeState === 'starting' || runtimeState === 'running';
         const stopDisabled = runtimeState !== 'running';
@@ -3336,53 +3655,224 @@ std::string_view embeddedIndexHtml() {
     }
 
     function monitorEventStatus(event) {
-      return event.status === 'recovered' || Number(event.recoveryTime) > 0 || event.recoverySnapshotUrl ? 'recovered' : 'triggered';
+      return analysisEventStatus(event);
     }
 
-    function filteredMonitorEvents() {
-      const keyword = $('monitorKeyword').value.trim().toLowerCase();
-      const level = $('monitorLevel').value;
-      const status = $('monitorStatus').value;
-      const start = $('monitorStart').value ? new Date(`${$('monitorStart').value}T00:00:00`).getTime() / 1000 : 0;
-      const end = $('monitorEnd').value ? new Date(`${$('monitorEnd').value}T23:59:59`).getTime() / 1000 : 0;
-      return state.intelligenceEvents.filter(event => {
-        const device = state.devices.find(item => item.deviceId === event.deviceId);
-        const haystack = `${event.deviceId || ''} ${device?.name || ''} ${analysisPlanName(event.planId)} ${event.type || ''} ${event.description || ''}`.toLowerCase();
-        const lifecycle = monitorEventStatus(event);
-        return (!keyword || haystack.includes(keyword)) && (!level || event.level === level) && (!status || status === lifecycle) && (!start || Number(event.time) >= start) && (!end || Number(event.time) <= end);
-      });
+    function evidenceLink(url, label) {
+      return url ? `<a class="link-text" href="${attr(url)}" target="_blank" rel="noreferrer">${label}</a>` : '<span class="offline">-</span>';
     }
 
-    function renderAlarms() {
-      const allEvents = state.intelligenceEvents;
-      const visibleEvents = filteredMonitorEvents();
-      const isLive = state.analysisMonitorMode === 'live';
-      const rows = isLive ? visibleEvents.filter(event => monitorEventStatus(event) === 'triggered') : visibleEvents;
-      const pending = allEvents.filter(event => !analysisEventAcknowledgement(event)).length;
-      const recovered = allEvents.filter(event => monitorEventStatus(event) === 'recovered').length;
-      $('monitorLiveCount').textContent = allEvents.filter(event => monitorEventStatus(event) === 'triggered').length;
-      $('monitorPendingCount').textContent = pending;
-      $('monitorRecoveredCount').textContent = recovered;
-      $('monitorHistoryCount').textContent = allEvents.length;
-      $('monitorTableTitle').textContent = isLive ? '实况监测' : '记录回溯';
-      $('monitorTotal').textContent = `${rows.length} 条`;
-      $('monitorEvidenceState').textContent = `SHA-256 · ${rows.length} 条`;
-      if (!rows.length) {
-        $('monitorTable').innerHTML = `<div class="empty">${isLive ? '当前没有触发中的智能报警' : '没有符合条件的历史报警记录'}</div>`;
-        $('monitorEvidenceTable').innerHTML = '<div class="empty">暂无证据链记录</div>';
+    function analysisRuntimeLabel(plan) {
+      const stateName = analysisPlanRuntimeStates.get(plan?.id) || (plan?.running ? 'running' : 'idle');
+      if (stateName === 'starting') return '启动中';
+      if (stateName === 'running') return '分析中';
+      if (stateName === 'failed') return '启动失败';
+      return '空闲';
+    }
+
+    function ensureAnalysisLiveDevice() {
+      if (state.devices.some(device => device.deviceId === state.analysisLiveDeviceId)) return state.analysisLiveDeviceId;
+      const runningPlan = state.intelligence.plans.find(plan => plan.running && state.devices.some(device => device.deviceId === plan.deviceId));
+      state.analysisLiveDeviceId = runningPlan?.deviceId || state.devices.find(device => device.status)?.deviceId || state.devices[0]?.deviceId || '';
+      return state.analysisLiveDeviceId;
+    }
+
+    function renderAnalysisLiveOverlay(event) {
+      const layer = $('analysisLiveOverlay');
+      if (!layer) return;
+      const boxes = state.analysisShowBoxes && event ? analysisEventBoxes(event) : [];
+      layer.innerHTML = boxes.map(box => `<div class="analysis-live-box ${event.level === '紧急' ? 'critical' : ''}" style="left:${box.left.toFixed(3)}%;top:${box.top.toFixed(3)}%;width:${box.width.toFixed(3)}%;height:${box.height.toFixed(3)}%"><span class="analysis-live-box-label">${esc(box.label)}${box.score ? ` ${box.score}%` : ''}</span></div>`).join('');
+    }
+
+    function stopAnalysisLivePreview() {
+      analysisLivePreviewRequestId += 1;
+      analysisLivePreviewDeviceId = '';
+      if (analysisLiveHls) { analysisLiveHls.destroy(); analysisLiveHls = null; }
+      const video = $('analysisLiveVideo');
+      if (!video) return;
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+    }
+
+    function setAnalysisLiveMessage(message) {
+      const empty = $('analysisLiveEmpty');
+      if (!empty) return;
+      empty.textContent = message || '';
+      empty.classList.toggle('hidden', !message);
+    }
+
+    async function loadAnalysisLivePreview(deviceId = ensureAnalysisLiveDevice(), force = false) {
+      if (state.currentView !== 'analysis') return;
+      if (!deviceId) {
+        stopAnalysisLivePreview();
+        setAnalysisLiveMessage('暂无接入相机，请先添加视频设备');
         return;
       }
-      $('monitorTable').innerHTML = `<table><thead><tr><th>触发时间</th><th>状态</th><th>相机 / 布控</th><th>报警类型</th><th>触发图</th><th>恢复图</th><th>视频记录</th><th>操作</th></tr></thead><tbody>${rows.map(event => {
+      if (!force && analysisLivePreviewDeviceId === deviceId) return;
+      const requestId = ++analysisLivePreviewRequestId;
+      if (analysisLiveHls) { analysisLiveHls.destroy(); analysisLiveHls = null; }
+      const video = $('analysisLiveVideo');
+      if (!video) return;
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      analysisLivePreviewDeviceId = deviceId;
+      setAnalysisLiveMessage('正在加载相机实况...');
+      try {
+        const stream = await api(`/api/devices/${encodeURIComponent(deviceId)}/play`, { method: 'POST' });
+        const hlsUrl = outputUrls(stream).hls;
+        if (requestId !== analysisLivePreviewRequestId || state.currentView !== 'analysis') return;
+        if (!hlsUrl) {
+          analysisLivePreviewDeviceId = '';
+          setAnalysisLiveMessage('当前相机未提供 HLS 实况地址');
+          return;
+        }
+        if (video.canPlayType('application/vnd.apple.mpegurl')) {
+          video.src = hlsUrl;
+          await video.play().catch(() => {});
+          setAnalysisLiveMessage('');
+          return;
+        }
+        await loadScript('https://cdn.jsdelivr.net/npm/hls.js@latest', 'Hls');
+        if (requestId !== analysisLivePreviewRequestId || !window.Hls || !window.Hls.isSupported()) {
+          if (!window.Hls || !window.Hls.isSupported()) setAnalysisLiveMessage('当前浏览器不支持嵌入式 HLS 实况');
+          return;
+        }
+        const Hls = window.Hls;
+        analysisLiveHls = new Hls({ lowLatencyMode: true, liveSyncDurationCount: 3, enableWorker: true });
+        analysisLiveHls.loadSource(hlsUrl);
+        analysisLiveHls.attachMedia(video);
+        analysisLiveHls.on(Hls.Events.MANIFEST_PARSED, () => {
+          if (requestId === analysisLivePreviewRequestId) {
+            video.play().catch(() => {});
+            setAnalysisLiveMessage('');
+          }
+        });
+        analysisLiveHls.on(Hls.Events.ERROR, (_event, data) => {
+          if (!data.fatal || requestId !== analysisLivePreviewRequestId) return;
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR) analysisLiveHls.startLoad();
+          else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) analysisLiveHls.recoverMediaError();
+          else {
+            analysisLivePreviewDeviceId = '';
+            setAnalysisLiveMessage('实况流不可用，请检查相机或取流服务');
+          }
+        });
+      } catch (err) {
+        if (requestId !== analysisLivePreviewRequestId) return;
+        analysisLivePreviewDeviceId = '';
+        setAnalysisLiveMessage(`实况加载失败：${err.message}`);
+      }
+    }
+
+    function renderAnalysisLive() {
+      const selectedId = ensureAnalysisLiveDevice();
+      const plansByDevice = new Map(state.intelligence.plans.map(plan => [plan.deviceId, plan]));
+      const devices = state.devices;
+      const allEvents = state.intelligenceEvents;
+      const cameraEvents = allEvents.filter(event => event.deviceId === selectedId);
+      const triggeredEvents = cameraEvents.filter(event => monitorEventStatus(event) === 'triggered');
+      const selectedEvent = cameraEvents.find(event => event.id === analysisSelectedEventId) || triggeredEvents[0] || cameraEvents[0] || null;
+      if (selectedEvent && analysisSelectedEventId !== selectedEvent.id) analysisSelectedEventId = selectedEvent.id;
+      const pending = allEvents.filter(event => !analysisEventAcknowledgement(event)).length;
+      $('analysisCameraCount').textContent = devices.length;
+      $('analysisLiveCount').textContent = triggeredEvents.length;
+      $('analysisPendingCount').textContent = pending;
+      $('analysisHistoryCount').textContent = allEvents.length;
+      $('analysisCameraTotal').textContent = `${devices.length} 台`;
+      $('analysisCameraTree').innerHTML = devices.length ? devices.map(device => {
+        const plan = plansByDevice.get(device.deviceId);
+        const status = analysisRuntimeLabel(plan);
+        const statusClass = status === '分析中' ? 'armed' : status === '启动中' ? 'pending' : status === '启动失败' ? 'failed' : '';
+        return `<button class="analysis-camera-item ${device.deviceId === selectedId ? 'active' : ''}" data-analysis-live-device="${attr(device.deviceId)}" type="button"><span class="analysis-camera-main"><b>${esc(device.name || device.deviceId)}</b><small>${esc(device.deviceId)}</small></span><span class="analysis-status ${statusClass}">${status}</span></button>`;
+      }).join('') : '<div class="empty">暂无接入相机</div>';
+      const selectedDevice = devices.find(device => device.deviceId === selectedId);
+      $('analysisLiveStage').dataset.camera = selectedDevice ? (selectedDevice.name || selectedDevice.deviceId) : '请选择相机';
+      $('analysisLiveTitle').textContent = selectedDevice ? `${selectedDevice.name || selectedDevice.deviceId} 实况` : '实况监测';
+      $('analysisShowBoxes').checked = state.analysisShowBoxes;
+      $('analysisLiveAlarmCount').textContent = `${triggeredEvents.length} 条`;
+      $('analysisLiveEvidenceState').textContent = `SHA-256 · ${cameraEvents.length} 条`;
+      renderAnalysisLiveOverlay(selectedEvent);
+      if (!cameraEvents.length) {
+        $('analysisLiveList').innerHTML = '<div class="empty">当前相机暂无报警记录</div>';
+        $('analysisLiveDetail').innerHTML = '<div class="empty">暂无当前相机的证据链记录</div>';
+      } else if (!triggeredEvents.length) {
+        $('analysisLiveList').innerHTML = '<div class="empty">当前相机没有触发中的智能报警</div>';
+        $('analysisLiveDetail').innerHTML = analysisEventHtml(selectedEvent);
+      } else {
+        $('analysisLiveList').innerHTML = triggeredEvents.map(event => {
+          const acknowledged = analysisEventAcknowledgement(event);
+          return `<button class="analysis-live-item ${event.id === analysisSelectedEventId ? 'active' : ''} ${event.level === '紧急' ? 'critical' : ''}" data-analysis-live-event="${attr(event.id)}" type="button"><span class="analysis-live-dot"></span><span class="analysis-live-main"><b>${esc(analysisTypeLabel(event.type))} · ${esc(event.description || '智能报警')}</b><small>${acknowledged ? '已确认' : '待确认'} · ${Number(event.confidence) || 0}%</small></span><span class="analysis-live-time">${fmtTime(event.time)}</span></button>`;
+        }).join('');
+        $('analysisLiveDetail').innerHTML = analysisEventHtml(selectedEvent);
+      }
+      if (!selectedDevice) setAnalysisLiveMessage('请选择相机开始实时分析');
+      else if (!analysisLivePreviewDeviceId) loadAnalysisLivePreview(selectedId);
+    }
+
+    function fillAlarmRecordFilters() {
+      const preserve = id => $(id).value;
+      const previous = {
+        device: preserve('alarmRecordDevice'), type: preserve('alarmRecordType'), status: preserve('alarmRecordStatus'), level: preserve('alarmRecordLevel')
+      };
+      const deviceIds = new Set([...state.devices.map(device => device.deviceId), ...state.intelligenceEvents.map(event => event.deviceId).filter(Boolean)]);
+      const types = analysisRecordTypeOptions();
+      $('alarmRecordDevice').innerHTML = `<option value="">全部相机</option>${[...deviceIds].map(id => {
+        const device = state.devices.find(item => item.deviceId === id);
+        return `<option value="${attr(id)}">${esc(device?.name || id)}</option>`;
+      }).join('')}`;
+      $('alarmRecordType').innerHTML = types.map(([value, label]) => `<option value="${attr(value)}">${esc(label)}</option>`).join('');
+      $('alarmRecordStatus').innerHTML = analysisEventRecordStatusOptions().map(([value, label]) => `<option value="${attr(value)}">${esc(label)}</option>`).join('');
+      $('alarmRecordLevel').innerHTML = analysisEventRecordLevelOptions().map(([value, label]) => `<option value="${attr(value)}">${esc(label)}</option>`).join('');
+      $('alarmRecordDevice').value = [...deviceIds].has(previous.device) ? previous.device : '';
+      $('alarmRecordType').value = types.some(([value]) => value === previous.type) ? previous.type : '';
+      $('alarmRecordStatus').value = ['triggered', 'recovered'].includes(previous.status) ? previous.status : '';
+      $('alarmRecordLevel').value = ['紧急', '重要', '提示'].includes(previous.level) ? previous.level : '';
+    }
+
+    function filteredAlarmRecordEvents() {
+      const deviceId = $('alarmRecordDevice').value;
+      const type = $('alarmRecordType').value;
+      const status = $('alarmRecordStatus').value;
+      const level = $('alarmRecordLevel').value;
+      const start = $('alarmRecordStart').value ? new Date(`${$('alarmRecordStart').value}T00:00:00`).getTime() / 1000 : 0;
+      const end = $('alarmRecordEnd').value ? new Date(`${$('alarmRecordEnd').value}T23:59:59`).getTime() / 1000 : 0;
+      return state.intelligenceEvents.filter(event => (!deviceId || event.deviceId === deviceId) && (!type || event.type === type) && (!status || monitorEventStatus(event) === status) && (!level || event.level === level) && (!start || Number(event.time) >= start) && (!end || Number(event.time) <= end));
+    }
+
+    function renderAlarmRecordDetail(event) {
+      const target = $('alarmRecordDetail');
+      if (!event) {
+        $('alarmRecordDetailState').textContent = 'SHA-256';
+        target.innerHTML = '<div class="empty">选择一条报警记录查看取证和链路信息</div>';
+        return;
+      }
+      $('alarmRecordDetailState').textContent = `SHA-256 · ${event.id || '-'}`;
+      target.innerHTML = analysisEventHtml(event);
+    }
+
+    function renderAlarmRecords() {
+      fillAlarmRecordFilters();
+      const allEvents = state.intelligenceEvents;
+      const rows = filteredAlarmRecordEvents();
+      $('alarmRecordTotalCount').textContent = allEvents.length;
+      $('alarmRecordTriggeredCount').textContent = allEvents.filter(event => monitorEventStatus(event) === 'triggered').length;
+      $('alarmRecordRecoveredCount').textContent = allEvents.filter(event => monitorEventStatus(event) === 'recovered').length;
+      $('alarmRecordPendingCount').textContent = allEvents.filter(event => !analysisEventAcknowledgement(event)).length;
+      $('alarmRecordTotal').textContent = `${rows.length} 条`;
+      if (!rows.some(event => event.id === alarmRecordSelectedId)) alarmRecordSelectedId = rows[0]?.id || '';
+      if (!rows.length) {
+        $('alarmRecordTable').innerHTML = '<div class="empty">没有符合条件的报警记录</div>';
+        renderAlarmRecordDetail(null);
+        return;
+      }
+      $('alarmRecordTable').innerHTML = `<table><thead><tr><th>触发时间</th><th>相机 / 布控</th><th>事件</th><th>级别</th><th>状态</th><th>触发图</th><th>恢复图</th><th>视频记录</th><th>操作</th></tr></thead><tbody>${rows.map(event => {
         const device = state.devices.find(item => item.deviceId === event.deviceId);
         const status = monitorEventStatus(event);
-        const triggerSnapshotUrl = event.triggerSnapshotUrl || event.snapshotUrl || '';
-        const recoverySnapshotUrl = event.recoverySnapshotUrl || '';
-        const videoUrl = event.videoUrl || event.clipUrl || '';
         const acknowledged = analysisEventAcknowledgement(event);
-        const link = (url, label) => url ? `<a class="link-text" href="${attr(url)}" target="_blank" rel="noreferrer">${label}</a>` : '<span class="offline">-</span>';
-        return `<tr><td>${fmtTime(event.time)}</td><td><span class="analysis-status ${status === 'recovered' ? 'armed' : 'alert'}">${status === 'recovered' ? `已恢复 ${event.recoveryTime ? fmtTime(event.recoveryTime) : ''}` : '触发中'}</span><br><small>${acknowledged ? '已确认' : '待确认'}</small></td><td>${esc(device?.name || event.deviceId || '-')}<br><small>${esc(analysisPlanName(event.planId))}</small></td><td><span class="analysis-type">${esc(analysisTypeLabel(event.type))}</span><br><small>${esc(event.description || '-')} · ${Number(event.confidence) || 0}%</small></td><td>${link(triggerSnapshotUrl, '查看')}</td><td>${link(recoverySnapshotUrl, '查看')}</td><td>${link(videoUrl, '播放')}</td><td><div class="actions"><button class="btn" data-monitor-event="${attr(event.id)}" type="button">详情</button>${acknowledged ? '' : `<button class="btn blue" data-monitor-ack="${attr(event.id)}" type="button">确认</button>`}</div></td></tr>`;
+        return `<tr class="${event.id === alarmRecordSelectedId ? 'active-row' : ''}"><td>${fmtTime(event.time)}</td><td>${esc(device?.name || event.deviceId || '-')}<br><small>${esc(analysisPlanName(event.planId))}</small></td><td><span class="analysis-type">${esc(analysisTypeLabel(event.type))}</span><br><small>${esc(event.description || '-')} · ${Number(event.confidence) || 0}%</small></td><td>${esc(event.level || '-')}</td><td><span class="analysis-status ${status === 'recovered' ? 'armed' : 'alert'}">${status === 'recovered' ? '已恢复' : '触发中'}</span><br><small>${acknowledged ? '已确认' : '待确认'}</small></td><td>${evidenceLink(event.triggerSnapshotUrl || event.snapshotUrl || '', '查看')}</td><td>${evidenceLink(event.recoverySnapshotUrl || '', '查看')}</td><td>${evidenceLink(event.videoUrl || event.clipUrl || '', '播放')}</td><td><div class="actions"><button class="btn" data-alarm-record-event="${attr(event.id)}" type="button">详情</button>${acknowledged ? '' : `<button class="btn blue" data-alarm-record-ack="${attr(event.id)}" type="button">确认</button>`}</div></td></tr>`;
       }).join('')}</tbody></table>`;
-      $('monitorEvidenceTable').innerHTML = `<table><thead><tr><th>记录编号</th><th>状态</th><th>链哈希</th><th>前序哈希</th></tr></thead><tbody>${rows.map(event => `<tr><td>${esc(event.id || '-')}</td><td>${monitorEventStatus(event) === 'recovered' ? '已恢复' : '触发中'}</td><td><span class="evidence-hash" title="${attr(event.chainHash || '')}">${esc(event.chainHash || '-')}</span></td><td><span class="evidence-hash" title="${attr(event.prevHash || '')}">${esc(event.prevHash || '链起点')}</span></td></tr>`).join('')}</tbody></table>`;
+      renderAlarmRecordDetail(rows.find(event => event.id === alarmRecordSelectedId));
     }
 
     function normalizeCascade(value) {
@@ -4097,22 +4587,33 @@ std::string_view embeddedIndexHtml() {
       if (btn.dataset.action === 'record') { show('录像计划已记录为 Lite 配置态'); addLog('INFO', '查看录像计划', id); }
     });
 
-    $('monitorKeyword').addEventListener('input', renderAlarms);
-    $('monitorLevel').addEventListener('change', renderAlarms);
-    $('monitorStatus').addEventListener('change', renderAlarms);
-    $('monitorStart').addEventListener('change', renderAlarms);
-    $('monitorEnd').addEventListener('change', renderAlarms);
-    $('monitorRefresh').addEventListener('click', () => loadIntelligence());
-    document.querySelectorAll('[data-monitor-mode]').forEach(button => button.addEventListener('click', () => {
-      state.analysisMonitorMode = button.dataset.monitorMode;
-      document.querySelectorAll('[data-monitor-mode]').forEach(item => item.classList.toggle('active', item === button));
-      renderAlarms();
-    }));
-    $('monitorTable').addEventListener('click', event => {
-      const detail = event.target.closest('[data-monitor-event]');
-      const acknowledge = event.target.closest('[data-monitor-ack]');
-      if (detail) openAnalysisEvent(state.intelligenceEvents.find(record => record.id === detail.dataset.monitorEvent));
-      if (acknowledge) acknowledgeAnalysisEvent(acknowledge.dataset.monitorAck);
+    $('analysisCameraTree').addEventListener('click', event => {
+      const camera = event.target.closest('[data-analysis-live-device]');
+      if (!camera || camera.dataset.analysisLiveDevice === state.analysisLiveDeviceId) return;
+      state.analysisLiveDeviceId = camera.dataset.analysisLiveDevice;
+      stopAnalysisLivePreview();
+      renderAnalysisLive();
+    });
+    $('analysisShowBoxes').addEventListener('change', event => {
+      state.analysisShowBoxes = event.target.checked;
+      renderAnalysisLive();
+    });
+    $('analysisLiveList').addEventListener('click', event => {
+      const detail = event.target.closest('[data-analysis-live-event]');
+      if (detail) openAnalysisEvent(state.intelligenceEvents.find(record => record.id === detail.dataset.analysisLiveEvent));
+    });
+    ['alarmRecordDevice', 'alarmRecordType', 'alarmRecordStatus', 'alarmRecordLevel', 'alarmRecordStart', 'alarmRecordEnd'].forEach(id => {
+      $(id).addEventListener('change', renderAlarmRecords);
+    });
+    $('alarmRecordRefresh').addEventListener('click', () => loadIntelligence());
+    $('alarmRecordTable').addEventListener('click', event => {
+      const detail = event.target.closest('[data-alarm-record-event]');
+      const acknowledge = event.target.closest('[data-alarm-record-ack]');
+      if (detail) {
+        alarmRecordSelectedId = detail.dataset.alarmRecordEvent;
+        renderAlarmRecords();
+      }
+      if (acknowledge) acknowledgeAnalysisEvent(acknowledge.dataset.alarmRecordAck);
     });
 
     $('cascadeSave').addEventListener('click', () => saveCascadeForm());
@@ -4200,7 +4701,8 @@ std::string_view embeddedIndexHtml() {
     renderSplit();
     renderUsers();
     renderLogs();
-    renderAlarms();
+    renderAnalysisLive();
+    renderAlarmRecords();
     renderConfigRuntime();
     renderVersion();
     addLog('INFO', '打开控制台', 'VMS-lite');

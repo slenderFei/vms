@@ -175,6 +175,54 @@ std::vector<std::string> jsonStringArrayField(std::string_view body, std::string
     return values;
 }
 
+std::string jsonRawArrayField(std::string_view body, std::string_view key, std::size_t max_size) {
+    const std::string needle = "\"" + std::string(key) + "\"";
+    const std::size_t key_pos = body.find(needle);
+    if (key_pos == std::string_view::npos) {
+        return {};
+    }
+    std::size_t pos = body.find(':', key_pos + needle.size());
+    if (pos == std::string_view::npos) {
+        return {};
+    }
+    ++pos;
+    while (pos < body.size() && std::isspace(static_cast<unsigned char>(body[pos])) != 0) {
+        ++pos;
+    }
+    if (pos >= body.size() || body[pos] != '[') {
+        return {};
+    }
+
+    const std::size_t begin = pos;
+    std::size_t depth = 0;
+    bool in_string = false;
+    bool escaped = false;
+    for (; pos < body.size(); ++pos) {
+        const char ch = body[pos];
+        if (in_string) {
+            if (escaped) {
+                escaped = false;
+            } else if (ch == '\\') {
+                escaped = true;
+            } else if (ch == '"') {
+                in_string = false;
+            }
+            continue;
+        }
+        if (ch == '"') {
+            in_string = true;
+        } else if (ch == '[') {
+            ++depth;
+        } else if (ch == ']') {
+            if (--depth == 0) {
+                const std::size_t size = pos - begin + 1;
+                return size <= max_size ? std::string(body.substr(begin, size)) : std::string{};
+            }
+        }
+    }
+    return {};
+}
+
 std::string jsonStringArray(const std::vector<std::string>& values) {
     std::ostringstream json;
     json << '[';
@@ -496,6 +544,12 @@ bool appendIntelligenceEvent(const ConfigManager& config,
         event_status = recovery_time > 0 || !recovery_snapshot_url.empty() ? "recovered" : "triggered";
     }
     const int confidence = std::clamp(jsonIntField(body, "confidence", 0), 0, 100);
+    std::string boxes = jsonRawArrayField(body, "boxes", 16U * 1024U);
+    if (boxes.empty()) {
+        boxes = jsonRawArrayField(body, "detections", 16U * 1024U);
+    }
+    const int frame_width = std::clamp(jsonIntField(body, "frameWidth", 0), 0, 16384);
+    const int frame_height = std::clamp(jsonIntField(body, "frameHeight", 0), 0, 16384);
     const std::int64_t now = unixTime();
     const std::string event_id = "EV-" + std::to_string(now) + "-" + makeRandomToken(4);
 
@@ -510,7 +564,8 @@ bool appendIntelligenceEvent(const ConfigManager& config,
                                   plan_id + "|" + device_id + "|" + type + "|" + level + "|" +
                                   std::to_string(confidence) + "|" + description + "|" + trigger_snapshot_url + "|" +
                                   recovery_snapshot_url + "|" + video_url + "|" + std::to_string(recovery_time) + "|" +
-                                  event_status + "|" + previous_hash;
+                                  event_status + "|" + boxes + "|" + std::to_string(frame_width) + "|" +
+                                  std::to_string(frame_height) + "|" + previous_hash;
     const std::string chain_hash = sha256Hex(canonical);
 
     std::ostringstream json;
@@ -528,6 +583,9 @@ bool appendIntelligenceEvent(const ConfigManager& config,
          << "\"videoUrl\":\"" << jsonEscape(video_url) << "\","
          << "\"recoveryTime\":" << recovery_time << ','
          << "\"status\":\"" << event_status << "\","
+         << "\"boxes\":" << (boxes.empty() ? "[]" : boxes) << ','
+         << "\"frameWidth\":" << frame_width << ','
+         << "\"frameHeight\":" << frame_height << ','
          << "\"snapshotUrl\":\"" << jsonEscape(trigger_snapshot_url) << "\","
          << "\"clipUrl\":\"" << jsonEscape(video_url) << "\","
          << "\"prevHash\":\"" << jsonEscape(previous_hash) << "\","
