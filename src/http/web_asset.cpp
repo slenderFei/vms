@@ -1491,20 +1491,8 @@ std::string_view embeddedIndexHtml() {
         <div class="module-strip">
           <div class="module-stat"><span>布控计划</span><b id="analysisPlanCount">0</b></div>
           <div class="module-stat"><span>已布控</span><b id="analysisArmedCount">0</b></div>
-          <div class="module-stat"><span>待确认报警</span><b id="analysisAlarmCount">0</b></div>
-          <div class="module-stat"><span>证据链</span><b id="analysisEvidenceCount">0</b></div>
-        </div>
-        <div class="form-panel">
-          <h3>VideoPipe 接入</h3>
-          <div class="config-grid">
-            <label>启用智能分析</label><select class="select" id="analysisEnabled"><option value="0">关闭</option><option value="1">开启</option></select>
-            <label>运行时状态</label><span id="analysisRuntimeState" class="analysis-status">未配置</span>
-            <label>VideoPipe 管线路径</label><input class="input wide-input" id="analysisRuntimePath" maxlength="256" placeholder="/opt/VideoPipe/build/bin/your_pipeline">
-            <label>模型目录</label><input class="input wide-input" id="analysisModelRoot" maxlength="256" placeholder="/opt/vp_data/models">
-            <label>回调令牌</label><input class="input" id="analysisCallbackToken" type="password" maxlength="128" placeholder="用于 VideoPipe 事件回调">
-            <label>事件回调地址</label><input class="input" id="analysisCallbackUrl" readonly>
-          </div>
-          <div class="modal-actions"><button class="btn blue" id="analysisConfigSave" type="button">保存接入配置</button></div>
+          <div class="module-stat"><span>已绘制 ROI</span><b id="analysisRoiCount">0</b></div>
+          <div class="module-stat"><span>关联相机</span><b id="analysisPlanDeviceCount">0</b></div>
         </div>
         <div class="analysis-workspace">
           <section class="analysis-panel">
@@ -1512,24 +1500,9 @@ std::string_view embeddedIndexHtml() {
             <div class="table-wrap" id="analysisPlanTable"></div>
           </section>
           <section class="analysis-panel">
-            <div class="analysis-panel-head"><span>最近报警</span><span id="analysisLiveState" class="analysis-status armed">实时</span></div>
-            <div class="analysis-filter-row">
-              <input class="input" id="analysisAlarmKeyword" placeholder="检索设备、方案或事件">
-              <select class="select" id="analysisAlarmLevel"><option value="">全部级别</option><option value="紧急">紧急</option><option value="重要">重要</option><option value="提示">提示</option></select>
-              <select class="select" id="analysisAlarmStatus"><option value="">全部状态</option><option value="未确认">待确认</option><option value="已确认">已确认</option></select>
-            </div>
-            <div class="analysis-live-list" id="analysisLiveList"></div>
+            <div class="analysis-panel-head"><span>布控看板</span><span id="analysisBoardState" class="analysis-status">方案摘要</span></div>
+            <div class="table-wrap" id="analysisBoard"></div>
           </section>
-        </div>
-        <div class="analysis-layout">
-          <div>
-            <div class="analysis-section-title"><span>最近报警记录</span><span id="analysisAlarmState" class="analysis-status alert">0 条</span><button class="btn orange" id="analysisTestEvent" type="button">生成测试报警</button></div>
-            <div class="table-wrap" id="analysisAlarmTable"></div>
-          </div>
-          <div>
-            <div class="analysis-section-title"><span>证据链审计</span><span id="analysisEvidenceState" class="analysis-status">SHA-256</span></div>
-            <div class="table-wrap" id="analysisEvidenceTable"></div>
-          </div>
         </div>
       </section>
 
@@ -1681,6 +1654,18 @@ std::string_view embeddedIndexHtml() {
             <button class="btn blue" id="configSave" type="button">保存</button>
             <button class="btn ghost" id="configReset" type="button">恢复默认</button>
           </div>
+        </div>
+        <div class="form-panel" style="margin-top:8px">
+          <h3>VideoPipe 运行时</h3>
+          <div class="config-grid">
+            <label>启用智能分析</label><select class="select" id="analysisEnabled"><option value="0">关闭</option><option value="1">开启</option></select>
+            <label>运行时状态</label><span id="analysisRuntimeState" class="analysis-status">未配置</span>
+            <label>VideoPipe 管线路径</label><input class="input wide-input" id="analysisRuntimePath" maxlength="256" placeholder="/opt/VideoPipe/build/bin/your_pipeline">
+            <label>模型目录</label><input class="input wide-input" id="analysisModelRoot" maxlength="256" placeholder="/opt/vp_data/models">
+            <label>回调令牌</label><input class="input" id="analysisCallbackToken" type="password" maxlength="128" placeholder="用于 VideoPipe 事件回调">
+            <label>事件回调地址</label><input class="input" id="analysisCallbackUrl" readonly>
+          </div>
+          <div class="modal-actions"><button class="btn blue" id="analysisConfigSave" type="button">保存运行时配置</button></div>
         </div>
         <div class="table-wrap" id="configRuntime"></div>
       </section>
@@ -2073,7 +2058,7 @@ std::string_view embeddedIndexHtml() {
       document.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('active', item.dataset.view === activeView));
       $(views[view] || 'overviewView').classList.remove('hidden');
       renderCurrentModule(true);
-      if (view === 'intelligence' || view === 'alarm') loadIntelligence({ silent: true });
+      if (view === 'intelligence' || view === 'alarm' || view === 'config') loadIntelligence({ silent: true });
     }
 
     function loadScript(src, globalName) {
@@ -2331,7 +2316,6 @@ std::string_view embeddedIndexHtml() {
       if (state.currentView === 'split') full ? renderSplit() : renderSplitList();
       if (state.currentView === 'map') renderMap();
       if (state.currentView === 'intelligence') {
-        if (full) fillIntelligenceForm();
         renderIntelligence();
       }
       if (state.currentView === 'cloud') renderCloud();
@@ -2343,7 +2327,10 @@ std::string_view embeddedIndexHtml() {
       if (state.currentView === 'users') renderUsers();
       if (state.currentView === 'logs') renderLogs();
       if (state.currentView === 'config') {
-        if (full) fillConfigForm();
+        if (full) {
+          fillConfigForm();
+          fillIntelligenceForm();
+        }
         renderConfigRuntime();
       }
       if (state.currentView === 'version') renderVersion();
@@ -3021,6 +3008,7 @@ std::string_view embeddedIndexHtml() {
         saveJson('vmsLiteIntelligence', state.intelligence);
         if (state.currentView === 'intelligence') renderIntelligence();
         if (state.currentView === 'alarm') renderAlarms();
+        if (state.currentView === 'config') fillIntelligenceForm();
       } catch (err) {
         if (!options.silent) show(err.message);
       }
@@ -3034,8 +3022,10 @@ std::string_view embeddedIndexHtml() {
         });
         state.intelligence = normalizeIntelligence(saved);
         saveJson('vmsLiteIntelligence', state.intelligence);
-        if (!options.silent) show('智能分析配置已保存');
-        renderIntelligence();
+        if (!options.silent) show('VideoPipe 运行时配置已保存');
+        if (state.currentView === 'intelligence') renderIntelligence();
+        if (state.currentView === 'alarm') renderAlarms();
+        if (state.currentView === 'config') fillIntelligenceForm();
         return true;
       } catch (err) {
         if (!options.silent) show(err.message);
@@ -3144,18 +3134,6 @@ std::string_view embeddedIndexHtml() {
       return state.intelligence.acknowledgements?.[event.id] || null;
     }
 
-    function filteredIntelligenceEvents() {
-      const keyword = $('analysisAlarmKeyword').value.trim().toLowerCase();
-      const level = $('analysisAlarmLevel').value;
-      const status = $('analysisAlarmStatus').value;
-      return state.intelligenceEvents.filter(event => {
-        const acknowledged = analysisEventAcknowledgement(event) ? '已确认' : '未确认';
-        const device = state.devices.find(item => item.deviceId === event.deviceId);
-        const haystack = `${event.deviceId || ''} ${device?.name || ''} ${analysisPlanName(event.planId)} ${event.type || ''} ${event.description || ''}`.toLowerCase();
-        return (!keyword || haystack.includes(keyword)) && (!level || event.level === level) && (!status || status === acknowledged);
-      });
-    }
-
     function openAnalysisEvent(event) {
       if (!event) return;
       analysisSelectedEventId = event.id;
@@ -3188,19 +3166,15 @@ std::string_view embeddedIndexHtml() {
       const config = state.intelligence;
       const plans = config.plans;
       const armed = plans.filter(plan => plan.armed).length;
-      const events = state.intelligenceEvents;
-      const visibleEvents = filteredIntelligenceEvents();
-      const pending = events.filter(event => !analysisEventAcknowledgement(event)).length;
-      const runtimeReady = config.enabled && Boolean(config.runtimePath) && Boolean(config.modelRoot);
+      const roiReady = plans.filter(plan => plan.roi.length >= 3).length;
+      const assignedDevices = new Set(plans.map(plan => plan.deviceId).filter(Boolean));
       $('analysisPlanCount').textContent = plans.length;
       $('analysisArmedCount').textContent = armed;
-      $('analysisAlarmCount').textContent = pending;
-      $('analysisEvidenceCount').textContent = events.length;
+      $('analysisRoiCount').textContent = roiReady;
+      $('analysisPlanDeviceCount').textContent = assignedDevices.size;
       $('analysisPlanLabel').textContent = `${plans.length} 条`;
-      $('analysisRuntimeState').textContent = runtimeReady ? '已配置' : (config.enabled ? '待配置' : '未启用');
-      $('analysisRuntimeState').className = `analysis-status ${runtimeReady ? 'armed' : ''}`;
-      $('analysisLiveState').textContent = runtimeReady ? `实时 · ${pending} 待确认` : '等待接入';
-      $('analysisLiveState').className = `analysis-status ${runtimeReady ? 'armed' : ''}`;
+      $('analysisBoardState').textContent = armed ? `${armed} 条已布控` : '暂无布控';
+      $('analysisBoardState').className = `analysis-status ${armed ? 'armed' : ''}`;
 
       if (!plans.length) {
         $('analysisPlanTable').innerHTML = '<div class="empty">暂无算法方案，请新建单相机或批量相机方案</div>';
@@ -3211,28 +3185,12 @@ std::string_view embeddedIndexHtml() {
           return `<tr><td>${esc(plan.name)}<br><small>${esc(plan.zone || '未命名区域')}</small></td><td>${esc(device?.name || plan.deviceId || '-')}</td><td><span class="analysis-type">${esc(analysisTypeLabel(plan.type))}</span><br><small>${esc(target || '人')}</small></td><td>${plan.roi.length >= 3 ? `<span class="online">${plan.roi.length} 点区域</span>` : '<span class="offline">未绘制</span>'}</td><td>${plan.confidence}% 置信 · ${plan.regionOverlap}% 重合<br><small>${plan.trackingFrames} 帧跟踪 / ${plan.cooldownSeconds}s 冷却</small></td><td>前 ${plan.preSeconds}s / 后 ${plan.postSeconds}s</td><td><span class="analysis-status ${plan.armed ? 'armed' : ''}">${plan.armed ? '布控中' : '已停用'}</span></td><td><div class="actions"><button class="btn" data-analysis-plan="edit" data-id="${attr(plan.id)}" type="button">编辑</button><button class="btn ${plan.armed ? '' : 'blue'}" data-analysis-plan="toggle" data-id="${attr(plan.id)}" type="button">${plan.armed ? '撤防' : '布控'}</button><button class="btn red" data-analysis-plan="delete" data-id="${attr(plan.id)}" type="button">删除</button></div></td></tr>`;
         }).join('')}</tbody></table>`;
       }
-
-      const liveEvents = visibleEvents.slice(0, 8);
-      $('analysisLiveList').innerHTML = liveEvents.length ? liveEvents.map(event => {
-        const device = state.devices.find(item => item.deviceId === event.deviceId);
-        const critical = event.level === '紧急';
-        return `<button class="analysis-live-item ${critical ? 'critical' : ''}" data-analysis-event="${attr(event.id)}" type="button"><span class="analysis-live-dot"></span><span class="analysis-live-main"><b>${esc(device?.name || event.deviceId || '-')} · ${esc(analysisTypeLabel(event.type))}</b><small>${esc(event.description || analysisPlanName(event.planId))}</small></span><span class="analysis-live-time">${fmtTime(event.time)}</span></button>`;
-      }).join('') : '<div class="empty">没有符合筛选条件的实时报警</div>';
-
-      $('analysisAlarmState').textContent = `${visibleEvents.length} 条`;
-      $('analysisEvidenceState').textContent = `SHA-256 · ${visibleEvents.length} 条`;
-      if (!visibleEvents.length) {
-        $('analysisAlarmTable').innerHTML = '<div class="empty">暂无智能报警</div>';
-        $('analysisEvidenceTable').innerHTML = '<div class="empty">暂无证据链记录</div>';
-        return;
-      }
-      $('analysisAlarmTable').innerHTML = `<table><thead><tr><th>时间</th><th>状态</th><th>级别</th><th>设备 / 方案</th><th>事件</th><th>置信度</th><th>取证</th><th>操作</th></tr></thead><tbody>${visibleEvents.map(event => {
-        const device = state.devices.find(item => item.deviceId === event.deviceId);
-        const acknowledged = analysisEventAcknowledgement(event);
-        const links = [event.snapshotUrl ? `<a class="link-text" href="${attr(event.snapshotUrl)}" target="_blank" rel="noreferrer">截图</a>` : '', event.clipUrl ? `<a class="link-text" href="${attr(event.clipUrl)}" target="_blank" rel="noreferrer">片段</a>` : ''].filter(Boolean).join(' ');
-        return `<tr><td>${fmtTime(event.time)}</td><td><span class="analysis-status ${acknowledged ? 'armed' : 'alert'}">${acknowledged ? '已确认' : '待确认'}</span></td><td>${esc(event.level || '重要')}</td><td>${esc(device?.name || event.deviceId || '-')}<br><small>${esc(analysisPlanName(event.planId))}</small></td><td><span class="analysis-type">${esc(analysisTypeLabel(event.type))}</span><br><small>${esc(event.description || '-')}</small></td><td>${Number(event.confidence) || 0}%</td><td>${links || '<span class="offline">待归档</span>'}</td><td><div class="actions"><button class="btn" data-analysis-event="${attr(event.id)}" type="button">详情</button>${acknowledged ? '' : `<button class="btn blue" data-analysis-ack="${attr(event.id)}" type="button">确认</button>`}</div></td></tr>`;
-      }).join('')}</tbody></table>`;
-      $('analysisEvidenceTable').innerHTML = `<table><thead><tr><th>证据编号</th><th>来源</th><th>链哈希</th><th>前序哈希</th></tr></thead><tbody>${visibleEvents.map(event => `<tr><td>${esc(event.id || '-')}</td><td>${esc(event.source || '-')}</td><td><span class="evidence-hash" title="${attr(event.chainHash || '')}">${esc(event.chainHash || '-')}</span></td><td><span class="evidence-hash" title="${attr(event.prevHash || '')}">${esc(event.prevHash || '链起点')}</span></td></tr>`).join('')}</tbody></table>`;
+      $('analysisBoard').innerHTML = plans.length ? `<table><thead><tr><th>指标</th><th>当前值</th><th>说明</th></tr></thead><tbody>
+        <tr><td>布控方案</td><td>${plans.length} 条</td><td>${armed} 条处于布控状态</td></tr>
+        <tr><td>关联相机</td><td>${assignedDevices.size} 台</td><td>每台相机独立保存算法参数</td></tr>
+        <tr><td>ROI 防护区</td><td>${roiReady} / ${plans.length}</td><td>已闭合的多边形区域可直接下发</td></tr>
+        <tr><td>批量配置</td><td>支持</td><td>一次配置会生成每台相机的独立方案</td></tr>
+      </tbody></table>` : '<div class="empty">新建布控方案后在此查看相机、ROI 与算法配置摘要</div>';
     }
 
     function renderCloud() {
@@ -3975,37 +3933,7 @@ std::string_view embeddedIndexHtml() {
       }
     });
     $('analysisRefresh').addEventListener('click', () => loadIntelligence());
-    $('analysisAlarmKeyword').addEventListener('input', renderIntelligence);
-    $('analysisAlarmLevel').addEventListener('change', renderIntelligence);
-    $('analysisAlarmStatus').addEventListener('change', renderIntelligence);
-    $('analysisLiveList').addEventListener('click', event => {
-      const item = event.target.closest('[data-analysis-event]');
-      if (item) openAnalysisEvent(state.intelligenceEvents.find(record => record.id === item.dataset.analysisEvent));
-    });
-    $('analysisAlarmTable').addEventListener('click', event => {
-      const detail = event.target.closest('[data-analysis-event]');
-      const acknowledge = event.target.closest('[data-analysis-ack]');
-      if (detail) openAnalysisEvent(state.intelligenceEvents.find(record => record.id === detail.dataset.analysisEvent));
-      if (acknowledge) acknowledgeAnalysisEvent(acknowledge.dataset.analysisAck);
-    });
     $('analysisEventAcknowledge').addEventListener('click', () => acknowledgeAnalysisEvent(analysisSelectedEventId));
-    $('analysisTestEvent').addEventListener('click', async () => {
-      const plan = state.intelligence.plans.find(item => item.armed) || state.intelligence.plans[0];
-      if (!plan) { show('请先创建布控计划'); return; }
-      try {
-        await api('/api/intelligence/test-event', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            planId: plan.id, deviceId: plan.deviceId, type: plan.type, level: '重要',
-            confidence: Math.max(plan.confidence, 85),
-            description: `${analysisTypeLabel(plan.type)}测试事件 · ${plan.zone || '默认区域'}`
-          })
-        });
-        addLog('WARN', '生成智能测试报警', plan.name);
-        await loadIntelligence({ silent: true });
-        show('测试报警和证据链已生成');
-      } catch (err) { show(err.message); }
-    });
 
     $('cloudKeyword').addEventListener('input', renderCloud);
     $('cloudStatus').addEventListener('change', renderCloud);
