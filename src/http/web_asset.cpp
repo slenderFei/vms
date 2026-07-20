@@ -3020,6 +3020,7 @@ std::string_view embeddedIndexHtml() {
         state.intelligenceEvents = Array.isArray(events.events) ? events.events : [];
         saveJson('vmsLiteIntelligence', state.intelligence);
         if (state.currentView === 'intelligence') renderIntelligence();
+        if (state.currentView === 'alarm') renderAlarms();
       } catch (err) {
         if (!options.silent) show(err.message);
       }
