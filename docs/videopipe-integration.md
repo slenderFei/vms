@@ -32,7 +32,11 @@ enabled, tuned, and audited independently.
   "regionOverlap": 20,
   "trackingFrames": 15,
   "cooldownSeconds": 30,
+  "enableWhitelist": true,
+  "whitelistThreshold": 85,
   "roi": [{"x": 92, "y": 438}, {"x": 446, "y": 112}, {"x": 831, "y": 454}],
+  "recordEnabled": true,
+  "maxRecordSeconds": 60,
   "preSeconds": 10,
   "postSeconds": 20,
   "armed": true
@@ -49,7 +53,10 @@ frame_y = roi.y / 563 * frame_height
 
 Use `confidence`, `regionOverlap`, and `trackingFrames` in the matching
 detector/tracker/behavior nodes. Honor `cooldownSeconds` before sending another
-callback for the same rule and target.
+callback for the same rule and target. `enableWhitelist` and
+`whitelistThreshold` control target filtering. When `recordEnabled` is true,
+retain the requested pre/post event window without exceeding
+`maxRecordSeconds`.
 
 ## Callback Endpoint
 

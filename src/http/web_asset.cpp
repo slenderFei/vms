@@ -1218,7 +1218,7 @@ std::string_view embeddedIndexHtml() {
       position: absolute;
       top: 10px;
       left: 11px;
-      z-index: 1;
+      z-index: 3;
       padding: 3px 6px;
       color: #fff;
       background: #c94242;
@@ -1230,12 +1230,22 @@ std::string_view embeddedIndexHtml() {
       position: absolute;
       right: 10px;
       bottom: 8px;
-      z-index: 1;
+      z-index: 3;
       color: rgba(255,255,255,.78);
       font-size: 12px;
       pointer-events: none;
     }
-    .roi-stage svg { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; }
+    .analysis-roi-video {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #172c39;
+      pointer-events: none;
+    }
+    .roi-stage svg { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; }
     .roi-shape { fill: rgba(243, 103, 39, .2); stroke: #ff924f; stroke-width: 5; vector-effect: non-scaling-stroke; }
     .roi-draft { fill: none; stroke: #7cd4ff; stroke-width: 4; stroke-dasharray: 10 8; vector-effect: non-scaling-stroke; }
     .roi-point { fill: #fff; stroke: #ff7d37; stroke-width: 4; vector-effect: non-scaling-stroke; }
@@ -1731,7 +1741,7 @@ std::string_view embeddedIndexHtml() {
 
   <div class="modal-backdrop" id="analysisPlanModal">
     <section class="modal analysis-plan-modal">
-      <div class="modal-head"><span id="analysisPlanModalTitle">新建算法方案</span><button class="modal-close" data-close="analysisPlanModal" type="button">×</button></div>
+      <div class="modal-head"><span id="analysisPlanModalTitle">智能布控</span><button class="modal-close" data-close="analysisPlanModal" type="button">×</button></div>
       <form id="analysisPlanForm">
         <div class="form-grid">
           <label>配置范围</label><div class="wide-input"><div class="analysis-scope"><button class="active" data-analysis-scope="single" type="button">单相机</button><button data-analysis-scope="batch" type="button">批量相机</button></div></div>
@@ -1744,13 +1754,17 @@ std::string_view embeddedIndexHtml() {
           <label>区域重合率</label><input class="input" id="analysisPlanOverlap" type="number" min="1" max="100" value="20" required>
           <label>跟踪维持(帧)</label><input class="input" id="analysisPlanTrackFrames" type="number" min="0" max="300" value="15">
           <label>报警冷却(秒)</label><input class="input" id="analysisPlanCooldown" type="number" min="0" max="3600" value="30">
+          <label>白名单过滤</label><div><label style="display:inline-flex;gap:5px;align-items:center"><input id="analysisPlanWhitelist" type="checkbox">启用白名单</label></div>
+          <label>白名单阈值</label><input class="input" id="analysisPlanWhitelistThreshold" type="number" min="1" max="100" value="85">
           <label>布控区域名称</label><input class="input wide-input" id="analysisPlanZone" maxlength="64" placeholder="北门禁入区">
           <label>ROI 防护区</label><div class="wide-input roi-editor">
             <div class="roi-editor-head"><span>在相机画面点击创建多边形区域</span><small id="analysisRoiHint">未绘制</small></div>
-            <div class="roi-stage" id="analysisRoiStage" data-camera="请选择相机"><svg id="analysisRoiSvg" viewBox="0 0 1000 563" preserveAspectRatio="none" aria-label="ROI 区域编辑器"></svg></div>
-            <div class="roi-toolbar"><button class="btn blue" id="analysisRoiDraw" type="button">开始绘制</button><button class="btn" id="analysisRoiClose" type="button">闭合区域</button><button class="btn" id="analysisRoiUndo" type="button">撤销点位</button><button class="btn red" id="analysisRoiClear" type="button">清空区域</button><button class="btn" id="analysisRoiPreview" type="button">打开实况</button></div>
+            <div class="roi-stage" id="analysisRoiStage" data-camera="请选择相机"><video id="analysisRoiVideo" class="analysis-roi-video" muted playsinline autoplay></video><svg id="analysisRoiSvg" viewBox="0 0 1000 563" preserveAspectRatio="none" aria-label="ROI 区域编辑器"></svg></div>
+            <div class="roi-toolbar"><button class="btn blue" id="analysisRoiDraw" type="button">开始绘制</button><button class="btn" id="analysisRoiClose" type="button">闭合区域</button><button class="btn" id="analysisRoiUndo" type="button">撤销点位</button><button class="btn red" id="analysisRoiClear" type="button">清空区域</button><button class="btn" id="analysisRoiPreview" type="button">刷新实况</button></div>
             <div class="roi-summary" id="analysisRoiSummary">至少绘制 3 个点；保存后以归一化坐标下发至 VideoPipe。</div>
           </div>
+          <label>录像取证</label><div><label style="display:inline-flex;gap:5px;align-items:center"><input id="analysisPlanRecordEnabled" type="checkbox" checked>生成事件录像</label></div>
+          <label>最长录像(秒)</label><input class="input" id="analysisPlanRecordMax" type="number" min="1" max="1800" value="60">
           <label>前置取证(秒)</label><input class="input" id="analysisPlanPre" type="number" min="0" max="300" value="10">
           <label>后置取证(秒)</label><input class="input" id="analysisPlanPost" type="number" min="0" max="300" value="20">
         </div>
@@ -1882,6 +1896,7 @@ std::string_view embeddedIndexHtml() {
     const protocolPanelUrl = $('protocolPanelUrl');
     let hlsInstance = null;
     let flvInstance = null;
+    let roiPreviewHls = null;
     let webrtcSession = null;
     let currentPreview = null;
     let mapDrag = null;
@@ -2015,6 +2030,9 @@ std::string_view embeddedIndexHtml() {
     function openModal(id) { $(id).classList.add('show'); }
     function closeModal(id) {
       $(id).classList.remove('show');
+      if (id === 'analysisPlanModal') {
+        stopAnalysisRoiPreview();
+      }
       if (id === 'playerModal') {
         if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
         if (flvInstance) { flvInstance.destroy(); flvInstance = null; }
@@ -2976,7 +2994,11 @@ std::string_view embeddedIndexHtml() {
         regionOverlap: bounded(plan?.regionOverlap, 20, 1, 100),
         trackingFrames: Math.round(bounded(plan?.trackingFrames, 15, 0, 300)),
         cooldownSeconds: Math.round(bounded(plan?.cooldownSeconds, 30, 0, 3600)),
+        enableWhitelist: toBoolean(plan?.enableWhitelist),
+        whitelistThreshold: bounded(plan?.whitelistThreshold, 85, 1, 100),
         roi: roi(plan?.roi),
+        recordEnabled: plan?.recordEnabled === undefined ? true : toBoolean(plan?.recordEnabled),
+        maxRecordSeconds: Math.round(bounded(plan?.maxRecordSeconds, 60, 1, 1800)),
         preSeconds: Math.round(bounded(plan?.preSeconds, 0, 0, 300)),
         postSeconds: Math.round(bounded(plan?.postSeconds, 0, 0, 300)),
         armed: toBoolean(plan?.armed),
@@ -3063,6 +3085,40 @@ std::string_view embeddedIndexHtml() {
       $('analysisRoiStage').dataset.camera = device ? (device.name || device.deviceId) : '请选择相机';
     }
 
+    function stopAnalysisRoiPreview() {
+      if (roiPreviewHls) { roiPreviewHls.destroy(); roiPreviewHls = null; }
+      const video = $('analysisRoiVideo');
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+    }
+
+    async function loadAnalysisRoiPreview(deviceId = analysisEditorDeviceId()) {
+      const device = state.devices.find(item => item.deviceId === deviceId);
+      if (!device) { stopAnalysisRoiPreview(); return; }
+      try {
+        const stream = streamForDevice(deviceId) || await api(`/api/devices/${encodeURIComponent(deviceId)}/play`, { method: 'POST' });
+        const hlsUrl = outputUrls(stream).hls;
+        if (!hlsUrl) { show('当前相机未提供 HLS 实况地址'); return; }
+        stopAnalysisRoiPreview();
+        const video = $('analysisRoiVideo');
+        if (video.canPlayType('application/vnd.apple.mpegurl')) {
+          video.src = hlsUrl;
+          await video.play().catch(() => {});
+          return;
+        }
+        await loadScript('https://cdn.jsdelivr.net/npm/hls.js@latest', 'Hls');
+        if (!window.Hls || !window.Hls.isSupported()) {
+          show('当前浏览器不支持嵌入式 HLS 实况');
+          return;
+        }
+        roiPreviewHls = new window.Hls({ lowLatencyMode: true, liveSyncDurationCount: 3, enableWorker: true });
+        roiPreviewHls.loadSource(hlsUrl);
+        roiPreviewHls.attachMedia(video);
+        roiPreviewHls.on(window.Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
+      } catch (err) { show(`实况加载失败：${err.message}`); }
+    }
+
     function renderAnalysisRoi() {
       const points = analysisPlanEditor.roi || [];
       const list = points.map(point => `${point.x},${point.y}`).join(' ');
@@ -3103,7 +3159,7 @@ std::string_view embeddedIndexHtml() {
         roi: (plan?.roi || []).map(point => ({ x: point.x, y: point.y })),
         drawing: false
       };
-      $('analysisPlanModalTitle').textContent = editing ? '编辑算法方案' : '新建算法方案';
+      $('analysisPlanModalTitle').textContent = editing ? '智能布控' : '新建智能布控';
       fillAnalysisPlanDevices(plan?.deviceId ? [plan.deviceId] : preferredDeviceId ? [preferredDeviceId] : []);
       $('analysisPlanName').value = plan?.name || '';
       $('analysisPlanType').value = plan?.type || 'intrusion';
@@ -3113,11 +3169,16 @@ std::string_view embeddedIndexHtml() {
       $('analysisPlanOverlap').value = plan?.regionOverlap ?? 20;
       $('analysisPlanTrackFrames').value = plan?.trackingFrames ?? 15;
       $('analysisPlanCooldown').value = plan?.cooldownSeconds ?? 30;
+      $('analysisPlanWhitelist').checked = Boolean(plan?.enableWhitelist);
+      $('analysisPlanWhitelistThreshold').value = plan?.whitelistThreshold ?? 85;
       $('analysisPlanZone').value = plan?.zone || '';
+      $('analysisPlanRecordEnabled').checked = plan?.recordEnabled ?? true;
+      $('analysisPlanRecordMax').value = plan?.maxRecordSeconds ?? 60;
       $('analysisPlanPre').value = plan?.preSeconds ?? 10;
       $('analysisPlanPost').value = plan?.postSeconds ?? 20;
       setAnalysisScope('single');
       openModal('analysisPlanModal');
+      loadAnalysisRoiPreview();
     }
 
     function analysisPlanName(planId) {
@@ -3179,7 +3240,7 @@ std::string_view embeddedIndexHtml() {
           return `<tr><td>${esc(device.name || device.deviceId)}<br><small>${esc(device.deviceId)}</small></td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td><span class="analysis-status">空闲</span></td><td><button class="btn blue" data-analysis-plan="create" data-device-id="${attr(device.deviceId)}" type="button">设置布控</button></td></tr>`;
         }
         const target = plan.targetTypes.map(item => item === 'vehicle' ? '车' : '人').join('/');
-        return `<tr><td>${esc(device.name || device.deviceId)}<br><small>${esc(device.deviceId)}</small></td><td>${esc(plan.name)}<br><small>${esc(plan.zone || '未命名区域')}</small></td><td><span class="analysis-type">${esc(analysisTypeLabel(plan.type))}</span><br><small>${esc(target || '人')}</small></td><td>${plan.roi.length >= 3 ? `<span class="online">${plan.roi.length} 点区域</span>` : '<span class="offline">未绘制</span>'}</td><td>${plan.confidence}% 置信 · ${plan.regionOverlap}% 重合<br><small>${plan.trackingFrames} 帧跟踪 / ${plan.cooldownSeconds}s 冷却</small></td><td>前 ${plan.preSeconds}s / 后 ${plan.postSeconds}s</td><td><span class="analysis-status ${plan.armed ? 'armed' : ''}">${plan.armed ? '布控中' : '已停用'}</span></td><td><div class="actions"><button class="btn blue" data-analysis-plan="deploy" data-id="${attr(plan.id)}" type="button">布控</button>${plan.armed ? `<button class="btn" data-analysis-plan="toggle" data-id="${attr(plan.id)}" type="button">撤防</button>` : ''}<button class="btn red" data-analysis-plan="delete" data-id="${attr(plan.id)}" type="button">删除</button></div></td></tr>`;
+        return `<tr><td>${esc(device.name || device.deviceId)}<br><small>${esc(device.deviceId)}</small></td><td>${esc(plan.name)}<br><small>${esc(plan.zone || '未命名区域')}</small></td><td><span class="analysis-type">${esc(analysisTypeLabel(plan.type))}</span><br><small>${esc(target || '人')}</small></td><td>${plan.roi.length >= 3 ? `<span class="online">${plan.roi.length} 点区域</span>` : '<span class="offline">未绘制</span>'}</td><td>${plan.confidence}% 置信 · ${plan.regionOverlap}% 重合<br><small>${plan.trackingFrames} 帧跟踪 / ${plan.cooldownSeconds}s 冷却 · ${plan.enableWhitelist ? `白名单 ${plan.whitelistThreshold}%` : '白名单关闭'}</small></td><td>${plan.recordEnabled ? `录像 ${plan.maxRecordSeconds}s<br><small>前 ${plan.preSeconds}s / 后 ${plan.postSeconds}s</small>` : '<span class="offline">未启用录像</span>'}</td><td><span class="analysis-status ${plan.armed ? 'armed' : ''}">${plan.armed ? '布控中' : '已停用'}</span></td><td><div class="actions"><button class="btn blue" data-analysis-plan="deploy" data-id="${attr(plan.id)}" type="button">布控</button>${plan.armed ? `<button class="btn" data-analysis-plan="toggle" data-id="${attr(plan.id)}" type="button">撤防</button>` : ''}<button class="btn red" data-analysis-plan="delete" data-id="${attr(plan.id)}" type="button">删除</button></div></td></tr>`;
       }).join('')}</tbody></table>`;
     }
 
@@ -3805,8 +3866,8 @@ std::string_view embeddedIndexHtml() {
     document.querySelectorAll('[data-analysis-scope]').forEach(button => {
       button.addEventListener('click', () => setAnalysisScope(button.dataset.analysisScope));
     });
-    $('analysisPlanDevice').addEventListener('change', updateAnalysisRoiCamera);
-    $('analysisBatchDevicePicker').addEventListener('change', updateAnalysisRoiCamera);
+    $('analysisPlanDevice').addEventListener('change', () => { updateAnalysisRoiCamera(); loadAnalysisRoiPreview(); });
+    $('analysisBatchDevicePicker').addEventListener('change', () => { updateAnalysisRoiCamera(); loadAnalysisRoiPreview(); });
     $('analysisRoiDraw').addEventListener('click', () => {
       analysisPlanEditor.drawing = !analysisPlanEditor.drawing;
       renderAnalysisRoi();
@@ -3838,13 +3899,7 @@ std::string_view embeddedIndexHtml() {
       });
       renderAnalysisRoi();
     });
-    $('analysisRoiPreview').addEventListener('click', () => {
-      const deviceId = analysisEditorDeviceId();
-      const device = state.devices.find(item => item.deviceId === deviceId);
-      if (!device) { show('请先选择相机'); return; }
-      const stream = streamForDevice(deviceId);
-      stream ? preview(stream, device, (state.config.defaultProtocol || 'HLS').toLowerCase()) : playDevice(deviceId);
-    });
+    $('analysisRoiPreview').addEventListener('click', () => loadAnalysisRoiPreview());
     $('analysisPlanForm').addEventListener('submit', async event => {
       event.preventDefault();
       const selectedIds = analysisPlanEditor.scope === 'batch'
@@ -3867,7 +3922,11 @@ std::string_view embeddedIndexHtml() {
         regionOverlap: Number($('analysisPlanOverlap').value),
         trackingFrames: Number($('analysisPlanTrackFrames').value),
         cooldownSeconds: Number($('analysisPlanCooldown').value),
+        enableWhitelist: $('analysisPlanWhitelist').checked,
+        whitelistThreshold: Number($('analysisPlanWhitelistThreshold').value),
         roi: analysisPlanEditor.roi.map(point => ({ x: point.x, y: point.y })),
+        recordEnabled: $('analysisPlanRecordEnabled').checked,
+        maxRecordSeconds: Number($('analysisPlanRecordMax').value),
         preSeconds: Number($('analysisPlanPre').value),
         postSeconds: Number($('analysisPlanPost').value),
         updatedAt: Date.now()
@@ -3907,18 +3966,7 @@ std::string_view embeddedIndexHtml() {
       const plan = state.intelligence.plans.find(item => item.id === button.dataset.id);
       if (!plan) return;
       if (button.dataset.analysisPlan === 'deploy') {
-        if (!plan.armed) {
-          plan.armed = true;
-          if (!await saveIntelligence({ silent: true })) return;
-          addLog('INFO', '智能布控', plan.name);
-        }
-        const device = state.devices.find(item => item.deviceId === plan.deviceId);
-        const stream = streamForDevice(plan.deviceId);
-        if (stream) {
-          await preview(stream, device, (state.config.defaultProtocol || 'HLS').toLowerCase());
-        } else {
-          await playDevice(plan.deviceId);
-        }
+        openAnalysisPlanEditor(plan);
         return;
       }
       if (button.dataset.analysisPlan === 'toggle') {
