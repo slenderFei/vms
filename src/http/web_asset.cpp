@@ -1757,7 +1757,7 @@ std::string_view embeddedIndexHtml() {
             <div class="roi-editor-head"><span>在相机画面点击创建多边形区域</span><small id="analysisRoiHint">未绘制</small></div>
             <div class="roi-stage" id="analysisRoiStage" data-camera="请选择相机"><video id="analysisRoiVideo" class="analysis-roi-video" muted playsinline autoplay></video><svg id="analysisRoiSvg" viewBox="0 0 1000 563" preserveAspectRatio="none" aria-label="ROI 区域编辑器"></svg></div>
             <div class="roi-toolbar"><button class="btn blue" id="analysisRoiDraw" type="button">绘制</button><button class="btn" id="analysisRoiClear" type="button">清空</button><button class="btn blue" id="analysisRoiSave" type="button">保存</button></div>
-            <div class="roi-summary" id="analysisRoiSummary">至少绘制 3 个点；点击蓝色起点自动闭合，保存后以归一化坐标下发至 VideoPipe。</div>
+            <div class="roi-summary" id="analysisRoiSummary">至少绘制 3 个点；点击蓝色起点自动闭合。ROI 保存仅确认区域，保存方案后才下发至 VideoPipe。</div>
           </div>
           <label>录像取证</label><div><label style="display:inline-flex;gap:5px;align-items:center"><input id="analysisPlanRecordEnabled" type="checkbox" checked>生成事件录像</label></div>
           <label>最长录像(秒)</label><input class="input" id="analysisPlanRecordMax" type="number" min="1" max="1800" value="60">
@@ -1765,7 +1765,7 @@ std::string_view embeddedIndexHtml() {
           <label>后置取证(秒)</label><input class="input" id="analysisPlanPost" type="number" min="0" max="300" value="20">
         </div>
         <div class="modal-actions">
-          <button class="btn ghost" data-close="analysisPlanModal" type="button">取消</button>
+          <button class="btn ghost" data-close="analysisPlanModal" type="button">关闭</button>
           <button class="btn blue" type="submit">保存方案</button>
         </div>
       </form>
@@ -1893,6 +1893,7 @@ std::string_view embeddedIndexHtml() {
     let hlsInstance = null;
     let flvInstance = null;
     let roiPreviewHls = null;
+    let roiPreviewRequestId = 0;
     let webrtcSession = null;
     let currentPreview = null;
     let mapDrag = null;
@@ -3094,7 +3095,7 @@ std::string_view embeddedIndexHtml() {
       $('analysisRoiStage').dataset.camera = device ? (device.name || device.deviceId) : '请选择相机';
     }
 
-    function stopAnalysisRoiPreview() {
+    function clearAnalysisRoiPreview() {
       if (roiPreviewHls) { roiPreviewHls.destroy(); roiPreviewHls = null; }
       const video = $('analysisRoiVideo');
       video.pause();
@@ -3102,14 +3103,37 @@ std::string_view embeddedIndexHtml() {
       video.load();
     }
 
+    function stopAnalysisRoiPreview() {
+      roiPreviewRequestId += 1;
+      clearAnalysisRoiPreview();
+    }
+
+    async function waitForAnalysisRoiHls(hlsUrl, requestId) {
+      for (let attempt = 0; attempt < 24; attempt += 1) {
+        if (requestId !== roiPreviewRequestId) return false;
+        try {
+          const separator = hlsUrl.includes('?') ? '&' : '?';
+          const response = await fetch(`${hlsUrl}${separator}roiReady=${Date.now()}`, { cache: 'no-store' });
+          if (response.ok) return true;
+        } catch (err) {}
+        await new Promise(resolve => window.setTimeout(resolve, 500));
+      }
+      return false;
+    }
+
     async function loadAnalysisRoiPreview(deviceId = analysisEditorDeviceId()) {
+      const requestId = ++roiPreviewRequestId;
+      clearAnalysisRoiPreview();
       const device = state.devices.find(item => item.deviceId === deviceId);
-      if (!device) { stopAnalysisRoiPreview(); return; }
+      if (!device) return;
       try {
-        const stream = streamForDevice(deviceId) || await api(`/api/devices/${encodeURIComponent(deviceId)}/play`, { method: 'POST' });
+        const stream = await api(`/api/devices/${encodeURIComponent(deviceId)}/play`, { method: 'POST' });
         const hlsUrl = outputUrls(stream).hls;
         if (!hlsUrl) { show('当前相机未提供 HLS 实况地址'); return; }
-        stopAnalysisRoiPreview();
+        if (!await waitForAnalysisRoiHls(hlsUrl, requestId) || requestId !== roiPreviewRequestId) {
+          if (requestId === roiPreviewRequestId) show('实况流启动超时，请检查相机网络或取流地址');
+          return;
+        }
         const video = $('analysisRoiVideo');
         if (video.canPlayType('application/vnd.apple.mpegurl')) {
           video.src = hlsUrl;
@@ -3121,10 +3145,22 @@ std::string_view embeddedIndexHtml() {
           show('当前浏览器不支持嵌入式 HLS 实况');
           return;
         }
-        roiPreviewHls = new window.Hls({ lowLatencyMode: true, liveSyncDurationCount: 3, enableWorker: true });
+        if (requestId !== roiPreviewRequestId) return;
+        const Hls = window.Hls;
+        roiPreviewHls = new Hls({ lowLatencyMode: true, liveSyncDurationCount: 3, enableWorker: true });
         roiPreviewHls.loadSource(hlsUrl);
         roiPreviewHls.attachMedia(video);
-        roiPreviewHls.on(window.Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
+        roiPreviewHls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
+        roiPreviewHls.on(Hls.Events.ERROR, (_event, data) => {
+          if (!data.fatal || requestId !== roiPreviewRequestId) return;
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+            roiPreviewHls.startLoad();
+          } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+            roiPreviewHls.recoverMediaError();
+          } else {
+            show('实况播放器异常，请重新打开布控配置');
+          }
+        });
       } catch (err) { show(`实况加载失败：${err.message}`); }
     }
 
@@ -3141,10 +3177,10 @@ std::string_view embeddedIndexHtml() {
       $('analysisRoiSvg').innerHTML = shape + markers;
       $('analysisRoiHint').textContent = points.length < 3 ? `已绘制 ${points.length} 点，还需 ${3 - points.length} 点` : (analysisPlanEditor.drawing ? `绘制中 · 点击蓝色起点闭合` : `ROI 已闭合 · ${points.length} 点`);
       $('analysisRoiSummary').textContent = points.length < 3
-        ? '至少绘制 3 个点；点击蓝色起点自动闭合，保存后以归一化坐标下发至 VideoPipe。'
+        ? '至少绘制 3 个点；点击蓝色起点自动闭合。ROI 保存仅确认区域，保存方案后才下发至 VideoPipe。'
         : (analysisPlanEditor.drawing
           ? `已绘制 ${points.length} 个顶点，点击蓝色起点完成区域闭合。`
-          : `ROI 已闭合，共 ${points.length} 个顶点，坐标以 1000 × 563 归一化画布表示。`);
+          : `ROI 已闭合，共 ${points.length} 个顶点。点击 ROI 保存确认区域，再点击保存方案下发配置。`);
       $('analysisRoiDraw').textContent = analysisPlanEditor.drawing ? '绘制中' : '绘制';
       updateAnalysisRoiCamera();
     }
@@ -3888,7 +3924,13 @@ std::string_view embeddedIndexHtml() {
       analysisPlanEditor.drawing = false;
       renderAnalysisRoi();
     });
-    $('analysisRoiSave').addEventListener('click', () => $('analysisPlanForm').requestSubmit());
+    $('analysisRoiSave').addEventListener('click', () => {
+      if (analysisPlanEditor.roi.length < 3) { show('请绘制至少 3 个顶点的 ROI 防护区'); return; }
+      if (analysisPlanEditor.drawing) { show('请点击蓝色起点闭合 ROI 后保存'); return; }
+      analysisPlanEditor.roi = analysisPlanEditor.roi.map(point => ({ x: point.x, y: point.y }));
+      renderAnalysisRoi();
+      show('ROI 区域已保存，请继续配置并点击保存方案');
+    });
     $('analysisRoiStage').addEventListener('click', event => {
       if (!analysisPlanEditor.drawing) { show('请先点击“绘制”'); return; }
       const rect = $('analysisRoiStage').getBoundingClientRect();
@@ -3911,6 +3953,7 @@ std::string_view embeddedIndexHtml() {
     });
     $('analysisPlanForm').addEventListener('submit', async event => {
       event.preventDefault();
+      const wasEditing = analysisPlanEditor.mode === 'edit';
       const selectedIds = analysisPlanEditor.scope === 'batch'
         ? [...document.querySelectorAll('[data-analysis-batch-device]:checked')].map(input => input.dataset.analysisBatchDevice)
         : [$('analysisPlanDevice').value].filter(Boolean);
@@ -3941,7 +3984,7 @@ std::string_view embeddedIndexHtml() {
         postSeconds: Number($('analysisPlanPost').value),
         updatedAt: Date.now()
       };
-      if (analysisPlanEditor.mode === 'edit') {
+      if (wasEditing) {
         const index = state.intelligence.plans.findIndex(plan => plan.id === analysisPlanEditor.planId);
         if (index < 0) { show('方案不存在'); return; }
         const existing = state.intelligence.plans[index];
@@ -3956,22 +3999,26 @@ std::string_view embeddedIndexHtml() {
             name: selectedIds.length > 1 ? `${baseName} · ${device?.name || deviceId}`.slice(0, 64) : baseName,
             deviceId,
             armed: true,
-            running: true
+            running: false
           };
         });
         newPlans.forEach(plan => {
           const existingIndex = state.intelligence.plans.findIndex(item => item.deviceId === plan.deviceId);
           if (existingIndex >= 0) {
-            state.intelligence.plans[existingIndex] = { ...state.intelligence.plans[existingIndex], ...plan, id: state.intelligence.plans[existingIndex].id, armed: true, running: true };
+            const existing = state.intelligence.plans[existingIndex];
+            state.intelligence.plans[existingIndex] = { ...existing, ...plan, id: existing.id, armed: true, running: existing.running };
           } else {
             state.intelligence.plans.push(plan);
           }
         });
       }
       if (await saveIntelligence()) {
-        addLog('INFO', analysisPlanEditor.mode === 'edit' ? '更新算法方案' : '创建算法方案', baseName);
-        closeModal('analysisPlanModal');
-        show(analysisPlanEditor.mode === 'edit' ? '算法方案已更新' : `已创建 ${selectedIds.length} 个相机方案`);
+        addLog('INFO', wasEditing ? '更新算法方案' : '创建算法方案', baseName);
+        if (!wasEditing && selectedIds.length === 1) {
+          const saved = state.intelligence.plans.find(plan => plan.deviceId === selectedIds[0]);
+          if (saved) analysisPlanEditor = { ...analysisPlanEditor, mode: 'edit', planId: saved.id };
+        }
+        show(`${wasEditing ? '布控方案已更新' : `已创建 ${selectedIds.length} 个相机方案`}，可关闭窗口后点击启动`);
       }
     });
     $('analysisPlanTable').addEventListener('click', async event => {
