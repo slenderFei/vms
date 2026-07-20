@@ -3179,7 +3179,7 @@ std::string_view embeddedIndexHtml() {
           return `<tr><td>${esc(device.name || device.deviceId)}<br><small>${esc(device.deviceId)}</small></td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td><span class="analysis-status">空闲</span></td><td><button class="btn blue" data-analysis-plan="create" data-device-id="${attr(device.deviceId)}" type="button">设置布控</button></td></tr>`;
         }
         const target = plan.targetTypes.map(item => item === 'vehicle' ? '车' : '人').join('/');
-        return `<tr><td>${esc(device.name || device.deviceId)}<br><small>${esc(device.deviceId)}</small></td><td>${esc(plan.name)}<br><small>${esc(plan.zone || '未命名区域')}</small></td><td><span class="analysis-type">${esc(analysisTypeLabel(plan.type))}</span><br><small>${esc(target || '人')}</small></td><td>${plan.roi.length >= 3 ? `<span class="online">${plan.roi.length} 点区域</span>` : '<span class="offline">未绘制</span>'}</td><td>${plan.confidence}% 置信 · ${plan.regionOverlap}% 重合<br><small>${plan.trackingFrames} 帧跟踪 / ${plan.cooldownSeconds}s 冷却</small></td><td>前 ${plan.preSeconds}s / 后 ${plan.postSeconds}s</td><td><span class="analysis-status ${plan.armed ? 'armed' : ''}">${plan.armed ? '布控中' : '已停用'}</span></td><td><div class="actions"><button class="btn blue" data-analysis-plan="deploy" data-id="${attr(plan.id)}" type="button">布控</button><button class="btn" data-analysis-plan="configure" data-id="${attr(plan.id)}" type="button">配置</button>${plan.armed ? `<button class="btn" data-analysis-plan="toggle" data-id="${attr(plan.id)}" type="button">撤防</button>` : ''}<button class="btn red" data-analysis-plan="delete" data-id="${attr(plan.id)}" type="button">删除</button></div></td></tr>`;
+        return `<tr><td>${esc(device.name || device.deviceId)}<br><small>${esc(device.deviceId)}</small></td><td>${esc(plan.name)}<br><small>${esc(plan.zone || '未命名区域')}</small></td><td><span class="analysis-type">${esc(analysisTypeLabel(plan.type))}</span><br><small>${esc(target || '人')}</small></td><td>${plan.roi.length >= 3 ? `<span class="online">${plan.roi.length} 点区域</span>` : '<span class="offline">未绘制</span>'}</td><td>${plan.confidence}% 置信 · ${plan.regionOverlap}% 重合<br><small>${plan.trackingFrames} 帧跟踪 / ${plan.cooldownSeconds}s 冷却</small></td><td>前 ${plan.preSeconds}s / 后 ${plan.postSeconds}s</td><td><span class="analysis-status ${plan.armed ? 'armed' : ''}">${plan.armed ? '布控中' : '已停用'}</span></td><td><div class="actions"><button class="btn blue" data-analysis-plan="deploy" data-id="${attr(plan.id)}" type="button">布控</button>${plan.armed ? `<button class="btn" data-analysis-plan="toggle" data-id="${attr(plan.id)}" type="button">撤防</button>` : ''}<button class="btn red" data-analysis-plan="delete" data-id="${attr(plan.id)}" type="button">删除</button></div></td></tr>`;
       }).join('')}</tbody></table>`;
     }
 
@@ -3906,10 +3906,6 @@ std::string_view embeddedIndexHtml() {
       }
       const plan = state.intelligence.plans.find(item => item.id === button.dataset.id);
       if (!plan) return;
-      if (button.dataset.analysisPlan === 'configure') {
-        openAnalysisPlanEditor(plan);
-        return;
-      }
       if (button.dataset.analysisPlan === 'deploy') {
         if (!plan.armed) {
           plan.armed = true;
