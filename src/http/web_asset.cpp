@@ -2998,6 +2998,7 @@ std::string_view embeddedIndexHtml() {
         preSeconds: Math.round(bounded(plan?.preSeconds, 0, 0, 300)),
         postSeconds: Math.round(bounded(plan?.postSeconds, 0, 0, 300)),
         armed: toBoolean(plan?.armed),
+        running: plan?.running === undefined ? toBoolean(plan?.armed) : toBoolean(plan?.running),
         updatedAt: Math.max(0, Number(plan?.updatedAt) || 0)
       })) : [];
       return {
@@ -3246,7 +3247,8 @@ std::string_view embeddedIndexHtml() {
         if (!plan) {
           return `<tr><td>${esc(device.name || device.deviceId)}<br><small>${esc(device.deviceId)}</small></td><td>-</td><td><span class="analysis-status">空闲</span></td><td><button class="btn blue" data-analysis-plan="create" data-device-id="${attr(device.deviceId)}" type="button">布控</button></td></tr>`;
         }
-        return `<tr><td>${esc(device.name || device.deviceId)}<br><small>${esc(device.deviceId)}</small></td><td><span class="analysis-type">${esc(analysisTypeLabel(plan.type))}</span></td><td><span class="analysis-status armed">布控中</span></td><td><div class="actions"><button class="btn blue" data-analysis-plan="deploy" data-id="${attr(plan.id)}" type="button">布控</button></div></td></tr>`;
+        const controls = `<button class="btn blue" data-analysis-plan="deploy" data-id="${attr(plan.id)}" type="button">布控</button><button class="btn" data-analysis-plan="start" data-id="${attr(plan.id)}" type="button" ${plan.running ? 'disabled' : ''}>启动</button><button class="btn red" data-analysis-plan="stop" data-id="${attr(plan.id)}" type="button" ${plan.running ? '' : 'disabled'}>停止</button>`;
+        return `<tr><td>${esc(device.name || device.deviceId)}<br><small>${esc(device.deviceId)}</small></td><td><span class="analysis-type">${esc(analysisTypeLabel(plan.type))}</span></td><td><span class="analysis-status ${plan.running ? 'armed' : ''}">${plan.running ? '布控中' : '已停止'}</span></td><td><div class="actions">${controls}</div></td></tr>`;
       }).join('')}</tbody></table>`;
     }
 
@@ -3943,7 +3945,7 @@ std::string_view embeddedIndexHtml() {
         const index = state.intelligence.plans.findIndex(plan => plan.id === analysisPlanEditor.planId);
         if (index < 0) { show('方案不存在'); return; }
         const existing = state.intelligence.plans[index];
-        state.intelligence.plans[index] = { ...existing, ...basePlan, name: baseName, deviceId: selectedIds[0], armed: existing.armed };
+        state.intelligence.plans[index] = { ...existing, ...basePlan, name: baseName, deviceId: selectedIds[0], armed: existing.armed, running: existing.running };
       } else {
         const timestamp = Date.now();
         const newPlans = selectedIds.map((deviceId, index) => {
@@ -3953,13 +3955,14 @@ std::string_view embeddedIndexHtml() {
             id: `plan-${timestamp}-${index}-${Math.random().toString(36).slice(2, 7)}`,
             name: selectedIds.length > 1 ? `${baseName} · ${device?.name || deviceId}`.slice(0, 64) : baseName,
             deviceId,
-            armed: true
+            armed: true,
+            running: true
           };
         });
         newPlans.forEach(plan => {
           const existingIndex = state.intelligence.plans.findIndex(item => item.deviceId === plan.deviceId);
           if (existingIndex >= 0) {
-            state.intelligence.plans[existingIndex] = { ...state.intelligence.plans[existingIndex], ...plan, id: state.intelligence.plans[existingIndex].id, armed: true };
+            state.intelligence.plans[existingIndex] = { ...state.intelligence.plans[existingIndex], ...plan, id: state.intelligence.plans[existingIndex].id, armed: true, running: true };
           } else {
             state.intelligence.plans.push(plan);
           }
@@ -3983,6 +3986,15 @@ std::string_view embeddedIndexHtml() {
       if (button.dataset.analysisPlan === 'deploy') {
         openAnalysisPlanEditor(plan);
         return;
+      }
+      if (button.dataset.analysisPlan === 'start' || button.dataset.analysisPlan === 'stop') {
+        plan.running = button.dataset.analysisPlan === 'start';
+        plan.updatedAt = Date.now();
+        if (await saveIntelligence({ silent: true })) {
+          const action = plan.running ? '启动' : '停止';
+          addLog('INFO', `${action}单相机智能分析`, plan.name);
+          show(`${plan.name} 智能分析已${action}`);
+        }
       }
     });
     $('analysisRefresh').addEventListener('click', () => loadIntelligence());

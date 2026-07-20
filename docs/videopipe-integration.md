@@ -39,7 +39,8 @@ enabled, tuned, and audited independently.
   "maxRecordSeconds": 60,
   "preSeconds": 10,
   "postSeconds": 20,
-  "armed": true
+  "armed": true,
+  "running": true
 }
 ```
 
@@ -57,6 +58,10 @@ callback for the same rule and target. `enableWhitelist` and
 `whitelistThreshold` control target filtering. When `recordEnabled` is true,
 retain the requested pre/post event window without exceeding
 `maxRecordSeconds`.
+
+`running` controls the analysis task for its individual camera. The top-level
+`enabled` value remains the global VideoPipe runtime switch; a running plan is
+processed only while that switch is enabled.
 
 ## Callback Endpoint
 
