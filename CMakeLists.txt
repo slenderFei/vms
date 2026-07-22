@@ -7,6 +7,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(VMS_LITE_EMBEDDED_OPTIMIZE "Enable size-oriented embedded build flags" ON)
 option(VMS_LITE_BUILD_MEDIAMTX "Build bundled MediaMTX from vendor/mediamtx" ON)
+option(VMS_LITE_BUILD_VIDEOPIPE "Build the vendored VideoPipe runtime" ON)
 
 find_package(Threads REQUIRED)
 find_package(SQLite3 REQUIRED)
@@ -45,6 +46,7 @@ file(GLOB_RECURSE VMS_LITE_SOURCES CONFIGURE_DEPENDS
     "${PROJECT_SOURCE_DIR}/src/*.cpp"
 )
 list(FILTER VMS_LITE_SOURCES EXCLUDE REGEX ".*/src/pusher/.*")
+list(FILTER VMS_LITE_SOURCES EXCLUDE REGEX ".*/src/videopipe_runtime\\.cpp$")
 
 add_executable(vms-lite ${VMS_LITE_SOURCES})
 if(TARGET mediamtx_bundle)
@@ -70,6 +72,45 @@ target_link_libraries(vms-lite PRIVATE
 target_link_libraries(vms-pusher PRIVATE
     Threads::Threads
 )
+
+if(VMS_LITE_BUILD_VIDEOPIPE)
+    find_package(OpenCV QUIET COMPONENTS core imgproc objdetect video videoio)
+    if(OpenCV_FOUND)
+        add_executable(vms-videopipe
+            "${PROJECT_SOURCE_DIR}/src/videopipe_runtime.cpp"
+            "${PROJECT_SOURCE_DIR}/vendor/videopipe/nodes/vp_node.cpp"
+            "${PROJECT_SOURCE_DIR}/vendor/videopipe/nodes/vp_meta_publisher.cpp"
+            "${PROJECT_SOURCE_DIR}/vendor/videopipe/nodes/vp_meta_subscriber.cpp"
+            "${PROJECT_SOURCE_DIR}/vendor/videopipe/nodes/vp_src_node.cpp"
+            "${PROJECT_SOURCE_DIR}/vendor/videopipe/nodes/vp_app_src_node.cpp"
+            "${PROJECT_SOURCE_DIR}/vendor/videopipe/nodes/vp_des_node.cpp"
+            "${PROJECT_SOURCE_DIR}/vendor/videopipe/nodes/vp_app_des_node.cpp"
+            "${PROJECT_SOURCE_DIR}/vendor/videopipe/objects/vp_meta.cpp"
+            "${PROJECT_SOURCE_DIR}/vendor/videopipe/objects/vp_frame_meta.cpp"
+            "${PROJECT_SOURCE_DIR}/vendor/videopipe/objects/vp_frame_target.cpp"
+            "${PROJECT_SOURCE_DIR}/vendor/videopipe/objects/vp_frame_face_target.cpp"
+            "${PROJECT_SOURCE_DIR}/vendor/videopipe/objects/vp_frame_pose_target.cpp"
+            "${PROJECT_SOURCE_DIR}/vendor/videopipe/objects/vp_frame_text_target.cpp"
+            "${PROJECT_SOURCE_DIR}/vendor/videopipe/objects/ba/vp_ba_result.cpp"
+            "${PROJECT_SOURCE_DIR}/vendor/videopipe/objects/vp_control_meta.cpp"
+            "${PROJECT_SOURCE_DIR}/vendor/videopipe/objects/vp_image_record_control_meta.cpp"
+            "${PROJECT_SOURCE_DIR}/vendor/videopipe/objects/vp_video_record_control_meta.cpp"
+            "${PROJECT_SOURCE_DIR}/vendor/videopipe/objects/shapes/vp_rect.cpp"
+            "${PROJECT_SOURCE_DIR}/vendor/videopipe/objects/shapes/vp_point.cpp"
+            "${PROJECT_SOURCE_DIR}/vendor/videopipe/objects/shapes/vp_size.cpp"
+            "${PROJECT_SOURCE_DIR}/vendor/videopipe/utils/logger/vp_logger.cpp"
+            "${PROJECT_SOURCE_DIR}/vendor/videopipe/utils/logger/vp_log_file_writer.cpp"
+        )
+        target_include_directories(vms-videopipe PRIVATE
+            "${PROJECT_SOURCE_DIR}/vendor/videopipe"
+            "${OpenCV_INCLUDE_DIRS}"
+        )
+        target_link_libraries(vms-videopipe PRIVATE ${OpenCV_LIBS} Threads::Threads)
+        target_compile_options(vms-videopipe PRIVATE -Wall -Wextra -Wpedantic)
+    else()
+        message(WARNING "OpenCV not found; vms-videopipe will not be built")
+    endif()
+endif()
 
 target_compile_options(vms-lite PRIVATE
     -Wall
@@ -105,6 +146,10 @@ endif()
 install(TARGETS vms-lite vms-pusher
     RUNTIME DESTINATION /opt/vms-lite/bin
 )
+
+if(TARGET vms-videopipe)
+    install(TARGETS vms-videopipe RUNTIME DESTINATION /opt/vms-lite/bin)
+endif()
 
 if(VMS_LITE_BUILD_MEDIAMTX)
     install(PROGRAMS "${MEDIAMTX_BINARY}"

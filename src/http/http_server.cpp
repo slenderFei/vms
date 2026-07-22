@@ -84,6 +84,92 @@ std::filesystem::path intelligenceEventsPath(const ConfigManager& config) {
     return config.getString("server.intelligence_events_path", "./data/intelligence_events.ndjson");
 }
 
+std::filesystem::path intelligenceEvidenceDirectory(const ConfigManager& config) {
+    const auto events_path = intelligenceEventsPath(config);
+    return events_path.parent_path() / "intelligence_evidence";
+}
+
+std::mutex g_videopipe_process_mutex;
+std::vector<pid_t> g_videopipe_processes;
+
+std::vector<std::string> jsonObjectArrayItems(std::string_view array_json) {
+    std::vector<std::string> items;
+    bool in_string = false;
+    bool escaped = false;
+    std::size_t begin = std::string_view::npos;
+    int depth = 0;
+    for (std::size_t i = 0; i < array_json.size(); ++i) {
+        const char ch = array_json[i];
+        if (in_string) {
+            if (escaped) escaped = false;
+            else if (ch == '\\') escaped = true;
+            else if (ch == '"') in_string = false;
+            continue;
+        }
+        if (ch == '"') {
+            in_string = true;
+        } else if (ch == '{') {
+            if (depth == 0) begin = i;
+            ++depth;
+        } else if (ch == '}' && depth > 0) {
+            --depth;
+            if (depth == 0 && begin != std::string_view::npos) {
+                items.emplace_back(array_json.substr(begin, i - begin + 1));
+                begin = std::string_view::npos;
+            }
+        }
+    }
+    return items;
+}
+
+std::filesystem::path videopipeExecutable(const ConfigManager& config) {
+    const std::string configured = config.getString("server.videopipe_runtime_path", "");
+    if (!configured.empty() && std::filesystem::exists(configured)) {
+        return configured;
+    }
+    const std::array<std::filesystem::path, 3> candidates = {
+        std::filesystem::path("./build/vms-videopipe"),
+        std::filesystem::path("./vms-videopipe"),
+        std::filesystem::path("/opt/vms-lite/bin/vms-videopipe")
+    };
+    for (const auto& candidate : candidates) {
+        if (std::filesystem::exists(candidate)) return candidate;
+    }
+    return configured;
+}
+
+void stopVideoPipeRuntime() {
+    std::lock_guard<std::mutex> lock(g_videopipe_process_mutex);
+    for (const pid_t pid : g_videopipe_processes) {
+        if (pid <= 0) continue;
+        kill(pid, SIGTERM);
+    }
+    for (const pid_t pid : g_videopipe_processes) {
+        if (pid <= 0) continue;
+        int status = 0;
+        if (waitpid(pid, &status, 0) < 0 && errno == ECHILD) continue;
+    }
+    g_videopipe_processes.clear();
+}
+
+std::string videopipeRuntimeJson(const ConfigManager& config) {
+    std::lock_guard<std::mutex> lock(g_videopipe_process_mutex);
+    for (auto it = g_videopipe_processes.begin(); it != g_videopipe_processes.end();) {
+        int status = 0;
+        const pid_t result = waitpid(*it, &status, WNOHANG);
+        if (result == *it || (result < 0 && errno == ECHILD)) {
+            it = g_videopipe_processes.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    std::ostringstream json;
+    json << "{\"running\":" << (g_videopipe_processes.empty() ? "false" : "true")
+         << ",\"count\":" << g_videopipe_processes.size()
+         << ",\"executable\":\"" << jsonEscape(videopipeExecutable(config).string()) << "\"}";
+    return json.str();
+}
+
 std::string jsonStringField(std::string_view body, std::string_view key);
 int jsonIntField(std::string_view body, std::string_view key, int default_value);
 
@@ -531,6 +617,7 @@ bool appendIntelligenceEvent(const ConfigManager& config,
         return value.empty() ? jsonStringField(body, "snapshotUrl") : value;
     }();
     const std::string recovery_snapshot_url = jsonStringField(body, "recoverySnapshotUrl");
+    const std::string trigger_crop_url = jsonStringField(body, "triggerCropUrl");
     const std::string video_url = [&body] {
         const std::string value = jsonStringField(body, "videoUrl");
         return value.empty() ? jsonStringField(body, "clipUrl") : value;
@@ -548,6 +635,9 @@ bool appendIntelligenceEvent(const ConfigManager& config,
     if (boxes.empty()) {
         boxes = jsonRawArrayField(body, "detections", 16U * 1024U);
     }
+    if (boxes.empty()) {
+        boxes = jsonRawArrayField(body, "objects", 16U * 1024U);
+    }
     const int frame_width = std::clamp(jsonIntField(body, "frameWidth", 0), 0, 16384);
     const int frame_height = std::clamp(jsonIntField(body, "frameHeight", 0), 0, 16384);
     const std::int64_t now = unixTime();
@@ -563,7 +653,7 @@ bool appendIntelligenceEvent(const ConfigManager& config,
     const std::string canonical = std::string(source) + "|" + event_id + "|" + std::to_string(now) + "|" +
                                   plan_id + "|" + device_id + "|" + type + "|" + level + "|" +
                                   std::to_string(confidence) + "|" + description + "|" + trigger_snapshot_url + "|" +
-                                  recovery_snapshot_url + "|" + video_url + "|" + std::to_string(recovery_time) + "|" +
+                                  trigger_crop_url + "|" + recovery_snapshot_url + "|" + video_url + "|" + std::to_string(recovery_time) + "|" +
                                   event_status + "|" + boxes + "|" + std::to_string(frame_width) + "|" +
                                   std::to_string(frame_height) + "|" + previous_hash;
     const std::string chain_hash = sha256Hex(canonical);
@@ -579,6 +669,7 @@ bool appendIntelligenceEvent(const ConfigManager& config,
          << "\"confidence\":" << confidence << ','
          << "\"description\":\"" << jsonEscape(description) << "\","
          << "\"triggerSnapshotUrl\":\"" << jsonEscape(trigger_snapshot_url) << "\","
+         << "\"triggerCropUrl\":\"" << jsonEscape(trigger_crop_url) << "\","
          << "\"recoverySnapshotUrl\":\"" << jsonEscape(recovery_snapshot_url) << "\","
          << "\"videoUrl\":\"" << jsonEscape(video_url) << "\","
          << "\"recoveryTime\":" << recovery_time << ','
@@ -627,6 +718,59 @@ std::string intelligenceEventsJson(const ConfigManager& config) {
     }
     json << "]}";
     return json.str();
+}
+
+bool startVideoPipeRuntime(const ConfigManager& config,
+                           const DeviceManager& device_manager,
+                           std::string& error) {
+    stopVideoPipeRuntime();
+    const std::string config_runtime_path = jsonStringField(loadIntelligenceConfig(config), "runtimePath");
+    const auto configured_executable = config_runtime_path.empty() ? videopipeExecutable(config) : std::filesystem::path(config_runtime_path);
+    const auto executable = std::filesystem::exists(configured_executable) ? configured_executable : videopipeExecutable(config);
+    if (executable.empty() || !std::filesystem::exists(executable)) {
+        error = "VideoPipe runtime executable not found; build vms-videopipe first";
+        return false;
+    }
+    const std::string config_json = loadIntelligenceConfig(config);
+    const auto raw_plans = jsonObjectArrayItems(jsonRawArrayField(config_json, "plans", 128U * 1024U));
+    const auto devices = device_manager.listDevices();
+    const std::string callback = "http://127.0.0.1:" + std::to_string(config.getInt("server.http_port", 8080)) + "/api/intelligence/videopipe/event";
+    const std::string token = jsonStringField(config_json, "callbackToken");
+    std::vector<pid_t> started;
+    for (const auto& raw_plan : raw_plans) {
+        if (jsonBoolStringField(raw_plan, "running", "0") != "1") continue;
+        const std::string device_id = jsonStringField(raw_plan, "deviceId");
+        const std::string plan_id = jsonStringField(raw_plan, "id");
+        const auto device = std::find_if(devices.begin(), devices.end(), [&device_id](const Device& item) {
+            return item.device_id == device_id;
+        });
+        if (device == devices.end() || device->rtsp_url.empty()) continue;
+        const auto pid = fork();
+        if (pid < 0) {
+            error = "failed to fork VideoPipe runtime";
+            break;
+        }
+        if (pid == 0) {
+            const std::string type = jsonStringField(raw_plan, "type").empty() ? "motion" : jsonStringField(raw_plan, "type");
+            const std::string confidence = std::to_string(std::clamp(jsonIntField(raw_plan, "confidence", 70), 1, 100));
+            execl(executable.c_str(), executable.c_str(),
+                  "--device-id", device_id.c_str(), "--plan-id", plan_id.c_str(),
+                  "--type", type.c_str(), "--confidence", confidence.c_str(),
+                  "--url", device->rtsp_url.c_str(), "--callback", callback.c_str(),
+                  "--token", token.c_str(), static_cast<char*>(nullptr));
+            _exit(127);
+        }
+        started.push_back(pid);
+    }
+    if (started.empty()) {
+        error = error.empty() ? "没有可运行的布控方案或相机 RTSP 地址为空" : error;
+        return false;
+    }
+    {
+        std::lock_guard<std::mutex> lock(g_videopipe_process_mutex);
+        g_videopipe_processes = std::move(started);
+    }
+    return true;
 }
 
 std::string localSipIp(const ConfigManager& config) {
@@ -1086,6 +1230,7 @@ bool HttpServer::start() {
 }
 
 void HttpServer::stop() {
+    stopVideoPipeRuntime();
     if (!running_ && socket_fd_ < 0) {
         return;
     }
@@ -1210,6 +1355,27 @@ void HttpServer::route(int client_fd,
         return;
     }
 
+    if (method == "GET" && path.rfind("/api/intelligence/evidence/", 0) == 0) {
+        const std::string file_name = path.substr(std::string("/api/intelligence/evidence/").size());
+        if (file_name.empty() || file_name.find("..") != std::string::npos ||
+            file_name.find('/') != std::string::npos || file_name.find('\\') != std::string::npos) {
+            sendResponse(client_fd, 400, statusText(400), "application/json", errorJson("invalid evidence path"));
+            return;
+        }
+        const auto file_path = intelligenceEvidenceDirectory(*config_) / file_name;
+        std::ifstream file(file_path, std::ios::binary);
+        if (!file) {
+            sendResponse(client_fd, 404, statusText(404), "application/json", errorJson("evidence not found"));
+            return;
+        }
+        std::ostringstream payload;
+        payload << file.rdbuf();
+        const std::string content_type = file_name.size() >= 4 && file_name.substr(file_name.size() - 4) == ".png"
+            ? "image/png" : "image/jpeg";
+        sendResponse(client_fd, 200, "OK", content_type, payload.str());
+        return;
+    }
+
     if (method == "GET" && (path == "/" || path == "/index.html")) {
         sendResponse(client_fd, 200, "OK", "text/html; charset=utf-8", std::string(embeddedIndexHtml()));
         return;
@@ -1313,6 +1479,27 @@ void HttpServer::route(int client_fd,
             return;
         }
         sendResponse(client_fd, 200, "OK", "application/json", loadIntelligenceConfig(*config_));
+        return;
+    }
+
+    if (method == "GET" && path == "/api/intelligence/runtime") {
+        sendResponse(client_fd, 200, "OK", "application/json", videopipeRuntimeJson(*config_));
+        return;
+    }
+
+    if (method == "POST" && path == "/api/intelligence/runtime") {
+        const bool enabled = jsonBoolStringField(body, "enabled", "0") == "1";
+        if (!enabled) {
+            stopVideoPipeRuntime();
+            sendResponse(client_fd, 200, "OK", "application/json", videopipeRuntimeJson(*config_));
+            return;
+        }
+        std::string error;
+        if (!startVideoPipeRuntime(*config_, *device_manager_, error)) {
+            sendResponse(client_fd, 409, statusText(409), "application/json", errorJson(error));
+            return;
+        }
+        sendResponse(client_fd, 200, "OK", "application/json", videopipeRuntimeJson(*config_));
         return;
     }
 
@@ -1816,6 +2003,8 @@ void HttpServer::sendResponse(int client_fd,
              << "Content-Type: " << content_type << "\r\n"
              << "Content-Length: " << body.size() << "\r\n"
              << "Connection: close\r\n"
+             << "Cache-Control: no-store, no-cache, must-revalidate, max-age=0\r\n"
+             << "Pragma: no-cache\r\n"
              << "Access-Control-Allow-Origin: *\r\n"
              << "Access-Control-Allow-Methods: GET,POST,DELETE,OPTIONS\r\n"
              << "Access-Control-Allow-Headers: Content-Type\r\n"

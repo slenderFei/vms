@@ -6,14 +6,19 @@ upstream notices when redistributing a modified version.
 
 ## Runtime Boundary
 
-VideoPipe remains an external analysis runtime. This keeps OpenCV, GStreamer,
-model files, hardware acceleration, and their failure domains outside the VMS-lite
-control process. VMS-lite owns the control plan, alert records, and evidence chain.
+The repository builds `vms-videopipe` from the editable source under
+`vendor/videopipe`. VMS-lite starts one runtime process for each running plan via
+`POST /api/intelligence/runtime`; stopping VMS-lite also stops those child processes.
+The bundled runtime uses VideoPipe's `vp_app_src_node -> vp_node -> vp_app_des_node`
+pipeline, reads the camera RTSP URL through OpenCV/FFmpeg, runs the built-in HOG
+person detector (with MOG2 foreground detection as a fallback), and posts normalized
+detection boxes to the VMS callback endpoint. This is a working CPU baseline that
+can be replaced by a model-backed VideoPipe detector in `src/videopipe_runtime.cpp`
+without changing the VMS event contract.
 
-Build a VideoPipe pipeline from `vendor/videopipe` with the node combination needed
-for a plan. Typical pipelines use a stream source, detector, tracker, behavior node,
-and a custom data proxy node. The proxy sends a JSON event to VMS-lite whenever a
-rule is triggered.
+The runtime executable is resolved in this order: configured
+`server.videopipe_runtime_path`, `./build/vms-videopipe`, `./vms-videopipe`, and
+`/opt/vms-lite/bin/vms-videopipe`.
 
 ## Plan Configuration and ROI
 
@@ -99,7 +104,53 @@ Use `status: "triggered"` for an active event, or send the recovery fields with
 boxes over the selected camera. Coordinates may be normalized `0..1`, or source
 pixel coordinates when each box (or the event) includes `frameWidth` and
 `frameHeight`. Each box may include `x`, `y`, `width`, `height`, `label`, and
-`confidence`. `detections` is accepted as an alias for `boxes`.
+`confidence`. `detections` and `objects` are accepted as aliases for `boxes`.
+
+The bundled runtime writes a JPEG for each triggered detection under
+`data/intelligence_evidence/` and sets `triggerSnapshotUrl` to
+`/api/intelligence/evidence/<file>.jpg`. The intelligent-analysis live view shows
+the latest cropped target image (`triggerCropUrl`) in the right-side space beside
+the live video. The event detail retains the full trigger image, recovery image,
+video link, and both evidence-chain hashes.
+
+## WebRTC Frame Alignment
+
+The intelligent-analysis live view prefers MediaMTX WHEP/WebRTC when the stream
+is published through MediaMTX. Video is carried by the WebRTC media track. Do
+not put encoded video frames in a generic data channel: that loses browser media
+pipeline features such as jitter buffering, hardware decoding, and A/V sync.
+
+Detection metadata is carried by the `KLV` WebRTC DataChannel that MediaMTX
+creates for a KLV metadata track. The KLV value must contain UTF-8 JSON with this
+shape:
+
+```json
+{
+  "schema": "vms.analysis.v1",
+  "deviceId": "34020000001320000001",
+  "planId": "plan-perimeter-01",
+  "mediaTime": 12.346,
+  "frameIndex": 185,
+  "frameWidth": 1920,
+  "frameHeight": 1080,
+  "level": "重要",
+  "boxes": [
+    {"x": 0.18, "y": 0.24, "width": 0.22, "height": 0.53, "label": "person", "confidence": 93}
+  ]
+}
+```
+
+`mediaTime` is mandatory for real-time overlay. It is the presentation time in
+seconds on the same RTP timeline as the video frame, not wall-clock time. The
+browser receives each decoded video frame through `requestVideoFrameCallback()`
+and applies the closest metadata packet only when its `mediaTime` is within 120
+milliseconds. Older metadata is discarded, preventing boxes from drifting onto
+later frames.
+
+The VideoPipe publisher must publish H.264/H.265 video and the KLV metadata
+track to the same MediaMTX path with matched RTP timestamps. The existing HTTP
+callback remains responsible for immutable alarm evidence and historical
+records; it is not used to draw the live overlay.
 
 ## Evidence Chain
 
@@ -117,8 +168,12 @@ never altered.
 
 ## Source Development
 
-The vendored source is intentionally not built as part of the default VMS-lite CMake
-target. VideoPipe needs OpenCV, GStreamer, and model/backend dependencies that are
-not required by the lightweight VMS process. Build it independently from the source
-directory according to its upstream CMake options, then set the produced pipeline
-path and model root in the VMS-lite Intelligent Analysis page.
+Configure with `-DVMS_LITE_BUILD_VIDEOPIPE=ON` (the default) and build the target:
+
+```bash
+cmake -S . -B build
+cmake --build build --target vms-videopipe
+```
+
+The current baseline only requires OpenCV. A model-backed detector can be added to
+the same VideoPipe middle node and continue sending `boxes` to the existing callback.

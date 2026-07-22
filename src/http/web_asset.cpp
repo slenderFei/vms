@@ -295,6 +295,42 @@ std::string_view embeddedIndexHtml() {
       border: 1px solid var(--line);
       overflow-x: auto;
     }
+    #deviceTable .device-table {
+      width: 100%;
+      min-width: 0;
+      table-layout: fixed;
+    }
+    #deviceTable .device-table th,
+    #deviceTable .device-table td {
+      height: auto;
+      min-height: 42px;
+      padding: 8px 8px;
+    }
+    #deviceTable .device-table th:nth-child(1),
+    #deviceTable .device-table td:nth-child(1) { width: 15%; }
+    #deviceTable .device-table th:nth-child(2),
+    #deviceTable .device-table td:nth-child(2) { width: 12%; }
+    #deviceTable .device-table th:nth-child(3),
+    #deviceTable .device-table td:nth-child(3) { width: 8%; }
+    #deviceTable .device-table th:nth-child(4),
+    #deviceTable .device-table td:nth-child(4) { width: 8%; }
+    #deviceTable .device-table th:nth-child(5),
+    #deviceTable .device-table td:nth-child(5) { width: 12%; }
+    #deviceTable .device-table th:nth-child(6),
+    #deviceTable .device-table td:nth-child(6) { width: 8%; }
+    #deviceTable .device-table th:nth-child(7),
+    #deviceTable .device-table td:nth-child(7) { width: 11%; }
+    #deviceTable .device-table th:nth-child(8),
+    #deviceTable .device-table td:nth-child(8) { width: 11%; }
+    #deviceTable .device-table th:nth-child(9),
+    #deviceTable .device-table td:nth-child(9) {
+      width: 15%;
+      white-space: normal;
+    }
+    #deviceTable .device-table .actions {
+      flex-wrap: wrap;
+      row-gap: 4px;
+    }
     table {
       width: 100%;
       min-width: 1180px;
@@ -1117,13 +1153,31 @@ std::string_view embeddedIndexHtml() {
       max-height: calc(100vh - 300px);
       overflow: auto;
     }
+    .analysis-device-root {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 38px;
+      padding: 0 14px;
+      color: #4c5c6a;
+      background: #f7fafc;
+      border-bottom: 1px solid #e5edf2;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .analysis-device-root::before {
+      content: "▾";
+      color: #168ac4;
+      font-size: 15px;
+    }
     .analysis-camera-item {
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
       width: 100%;
-      padding: 11px 14px;
+      padding: 11px 14px 11px 34px;
       color: inherit;
       text-align: left;
       background: #fff;
@@ -1131,6 +1185,17 @@ std::string_view embeddedIndexHtml() {
       border-bottom: 1px solid #edf1f4;
       cursor: pointer;
     }
+    .analysis-camera-item::before {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 18px;
+      width: 10px;
+      content: "";
+      border-left: 1px solid #d3e1e9;
+      border-bottom: 1px solid #d3e1e9;
+    }
+    .analysis-camera-item:last-child::before { bottom: 50%; }
     .analysis-camera-item:hover { background: #f3f8fb; }
     .analysis-camera-item.active { background: #eef6fb; }
     .analysis-camera-main { min-width: 0; }
@@ -1155,24 +1220,41 @@ std::string_view embeddedIndexHtml() {
     .analysis-live-content {
       min-width: 0;
       display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(260px, 300px);
+      align-items: start;
       gap: 8px;
     }
-    .analysis-live-bottom {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(320px, .88fr);
-      gap: 8px;
+    .analysis-live-content > .analysis-panel:first-child { grid-column: 1; }
+    .analysis-live-content > .analysis-panel:nth-child(2) {
+      grid-column: 2;
+      grid-row: 1;
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 128px);
+      min-height: 0;
+    }
+    .analysis-live-content > .analysis-panel:nth-child(2) .table-wrap {
+      flex: 1;
+      overflow: auto;
     }
     .analysis-live-stage {
       position: relative;
       aspect-ratio: 16 / 9;
       overflow: hidden;
+      background: #172c39;
+      border: 1px solid #718594;
+    }
+    .analysis-live-media {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
       background:
         linear-gradient(90deg, rgba(255,255,255,.08) 1px, transparent 1px) 0 0 / 10% 100%,
         linear-gradient(rgba(255,255,255,.08) 1px, transparent 1px) 0 0 / 100% 10%,
         linear-gradient(135deg, #304857, #172c39);
-      border: 1px solid #718594;
     }
-    .analysis-live-stage::before {
+    .analysis-live-media::before {
       content: "LIVE";
       position: absolute;
       top: 10px;
@@ -1184,7 +1266,7 @@ std::string_view embeddedIndexHtml() {
       border-radius: 2px;
       font: 700 11px/1 Arial, sans-serif;
     }
-    .analysis-live-stage::after {
+    .analysis-live-media::after {
       content: attr(data-camera);
       position: absolute;
       right: 10px;
@@ -1194,7 +1276,7 @@ std::string_view embeddedIndexHtml() {
       font-size: 12px;
       pointer-events: none;
     }
-    .analysis-live-stage video {
+    .analysis-live-media video {
       position: absolute;
       inset: 0;
       z-index: 1;
@@ -1215,6 +1297,8 @@ std::string_view embeddedIndexHtml() {
       border: 2px solid #39c7ff;
       background: rgba(57, 199, 255, .10);
       border-radius: 2px;
+      transition: left .18s linear, top .18s linear, width .18s linear, height .18s linear;
+      will-change: left, top, width, height;
     }
     .analysis-live-box.critical {
       border-color: #d54141;
@@ -1265,34 +1349,150 @@ std::string_view embeddedIndexHtml() {
       font-weight: 700;
     }
     .analysis-panel-head .actions { margin-left: auto; }
-    .analysis-live-list {
-      max-height: 330px;
-      overflow: auto;
-    }
-    .analysis-live-item {
+    .analysis-alarm-feed {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 9px;
+      padding: 9px;
+      background: #f5f8fa;
+    }
+    .analysis-alarm-card {
+      position: relative;
       width: 100%;
-      grid-template-columns: 8px minmax(0, 1fr) auto;
-      gap: 10px;
-      align-items: center;
-      padding: 11px 14px;
-      color: inherit;
+      padding: 0;
+      overflow: hidden;
+      color: #43515e;
       text-align: left;
       background: #fff;
-      border: 0;
-      border-bottom: 1px solid #edf1f4;
+      border: 1px solid #d7e1e7;
+      border-radius: 4px;
       cursor: pointer;
     }
-    .analysis-live-item:hover { background: #f3f8fb; }
-    .analysis-live-item.active { background: #eef7fb; box-shadow: inset 3px 0 0 var(--blue); }
-    .analysis-live-item:last-child { border-bottom: 0; }
-    .analysis-live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--orange); }
-    .analysis-live-item.critical .analysis-live-dot { background: #d54141; }
-    .analysis-live-main { min-width: 0; }
-    .analysis-live-main b, .analysis-live-main small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .analysis-live-main b { color: #3f4e5b; font-size: 13px; }
-    .analysis-live-main small { margin-top: 3px; color: #788695; font-size: 12px; }
-    .analysis-live-time { color: #8a97a4; font-size: 11px; white-space: nowrap; }
+    .analysis-alarm-card:hover { border-color: #8ebdd3; background: #f9fcfd; }
+    .analysis-alarm-card.active { border-color: #2893c7; box-shadow: inset 3px 0 0 #2893c7; }
+    .analysis-alarm-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 10px 4px;
+    }
+    .analysis-alarm-card-head b {
+      min-width: 0;
+      overflow: hidden;
+      color: #3d4c59;
+      font-size: 13px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .analysis-alarm-card-status {
+      flex: 0 0 auto;
+      padding: 3px 8px;
+      color: #bf4248;
+      background: #fff1f1;
+      border: 1px solid #f1c9cc;
+      border-radius: 10px;
+      font-size: 11px;
+      line-height: 1;
+    }
+    .analysis-alarm-card-status.recovered { color: #137e68; background: #eaf8f3; border-color: #b9e4d6; }
+    .analysis-alarm-card-meta {
+      display: grid;
+      gap: 3px;
+      padding: 0 10px 8px;
+      color: #657686;
+      font-size: 12px;
+    }
+    .analysis-alarm-card-meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .analysis-alarm-card-media {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2px;
+      background: #dce6ec;
+    }
+    .analysis-alarm-card-media figure {
+      position: relative;
+      min-width: 0;
+      margin: 0;
+      overflow: hidden;
+      background: #edf3f6;
+    }
+    .analysis-alarm-card-media img,
+    .analysis-alarm-card-empty {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+    }
+    .analysis-alarm-card-empty {
+      display: grid;
+      place-items: center;
+      padding: 6px;
+      color: #7b8c9a;
+      font-size: 11px;
+      text-align: center;
+    }
+    .analysis-alarm-card-media figcaption {
+      position: absolute;
+      left: 50%;
+      bottom: 6px;
+      transform: translateX(-50%);
+      padding: 3px 6px;
+      color: #fff;
+      background: rgba(196, 61, 67, .9);
+      border-radius: 2px;
+      font-size: 11px;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .analysis-alarm-card-media .recovered figcaption { background: rgba(22, 138, 116, .92); }
+    .analysis-alarm-card-actions {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px;
+      opacity: 0;
+      background: rgba(242, 248, 251, .9);
+      pointer-events: none;
+      transition: opacity .16s ease;
+    }
+    .analysis-alarm-card:hover .analysis-alarm-card-actions,
+    .analysis-alarm-card:focus-within .analysis-alarm-card-actions {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .analysis-alarm-card-action {
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 9px;
+      color: #fff;
+      background: #168ac4;
+      border: 1px solid #168ac4;
+      border-radius: 3px;
+      font-size: 12px;
+      line-height: 1;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .analysis-alarm-card-action:hover { background: #0e78b0; }
+    .analysis-alarm-card-action.secondary { color: #4d6272; background: #fff; border-color: #b8c9d4; }
+    .analysis-alarm-card-action.secondary:hover { color: #168ac4; border-color: #168ac4; }
+    .analysis-alarm-card-action.muted { color: #8594a1; background: #f2f5f7; border-color: #d6e0e6; cursor: not-allowed; }
+    @media (max-width: 1150px) {
+      .analysis-live-content { grid-template-columns: minmax(0, 1fr); }
+      .analysis-live-content > .analysis-panel:first-child,
+      .analysis-live-content > .analysis-panel:nth-child(2) {
+        grid-column: auto;
+        grid-row: auto;
+      }
+      .analysis-live-content > .analysis-panel:nth-child(2) { max-height: none; }
+    }
     .analysis-filter-row {
       display: grid;
       grid-template-columns: minmax(0, 1fr) 115px 98px;
@@ -1413,8 +1613,290 @@ std::string_view embeddedIndexHtml() {
     .event-detail-grid dd { min-width: 0; margin: 0; color: #3f4f5e; overflow-wrap: anywhere; }
     .event-evidence { padding: 11px; background: #f7fafc; border: 1px solid #d9e3e9; }
     .event-evidence .evidence-hash { max-width: none; }
+    .analysis-event-modal { width: min(1040px, calc(100vw - 32px)); }
+    .analysis-event-snapshots {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      width: min(100%, 720px);
+    }
+    .analysis-event-media-card {
+      min-width: 0;
+      overflow: hidden;
+      background: #f7fafc;
+      border: 1px solid #d9e3e9;
+    }
+    .analysis-event-media-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      color: #526371;
+      font-size: 12px;
+    }
+    .analysis-event-media-head b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .analysis-event-media-state {
+      flex: 0 0 auto;
+      padding: 3px 6px;
+      color: #bf4248;
+      background: #fff0f0;
+      border-radius: 3px;
+      font-size: 11px;
+      line-height: 1;
+    }
+    .analysis-event-media-state.recovered { color: #137e68; background: #eaf8f3; }
+    .analysis-event-media-card img,
+    .analysis-event-media-card video,
+    .analysis-event-media-empty {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      background: #1c2b35;
+    }
+    .analysis-event-media-empty {
+      display: grid;
+      place-items: center;
+      padding: 10px;
+      color: #8797a5;
+      background: #edf3f6;
+      font-size: 12px;
+      text-align: center;
+    }
+    .analysis-event-media-card a { display: block; color: inherit; }
+    .analysis-event-video {
+      display: block;
+      width: min(100%, 720px);
+    }
+    .analysis-event-media-actions { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
+    .analysis-event-detail-container { padding: 18px 24px 24px; }
+    .analysis-event-detail { display: grid; gap: 14px; }
+    .analysis-event-section { min-width: 0; }
+    .analysis-event-section-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin: 0 0 8px;
+      color: #43515e;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .analysis-event-section-title::before {
+      width: 4px;
+      height: 15px;
+      content: "";
+      background: #168ac4;
+    }
+    .analysis-event-info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1px;
+      overflow: hidden;
+      background: #dce6ec;
+      border: 1px solid #dce6ec;
+    }
+    .analysis-event-info-item {
+      display: grid;
+      grid-template-columns: 88px minmax(0, 1fr);
+      gap: 8px;
+      min-width: 0;
+      padding: 10px 12px;
+      background: #f7fafc;
+    }
+    .analysis-event-info-item span { color: #748392; }
+    .analysis-event-info-item b { min-width: 0; color: #3f4f5e; font-weight: 500; overflow-wrap: anywhere; }
+    .analysis-event-summary {
+      padding: 10px 12px;
+      color: #536473;
+      background: #f7fafc;
+      border: 1px solid #dce6ec;
+      line-height: 1.65;
+    }
+    .analysis-event-summary + .analysis-event-summary { margin-top: 8px; }
+    .analysis-event-detail .event-evidence { width: min(100%, 720px); }
+    .pipeline-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: 8px 12px;
+      margin-bottom: 12px;
+    }
+    .pipeline-toolbar label,
+    .pipeline-node-form label {
+      display: grid;
+      gap: 5px;
+      color: #5b6b79;
+      font-size: 12px;
+    }
+    .pipeline-toolbar .select { min-width: 200px; }
+    .pipeline-workspace {
+      display: grid;
+      grid-template-columns: minmax(248px, 290px) minmax(0, 1fr);
+      gap: 12px;
+    }
+    .pipeline-editor-content { display: none; }
+    .pipeline-editor-content.show {
+      position: fixed;
+      inset: 30px 40px;
+      z-index: 21;
+      display: block;
+      overflow: auto;
+      padding: 18px;
+      background: #fff;
+      border: 1px solid #8996a3;
+      box-shadow: 0 8px 30px rgba(0,0,0,.28);
+    }
+    .pipeline-editor-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 38px;
+      margin: -4px 0 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #d9e3e9;
+    }
+    .pipeline-editor-modal-head h3 { margin: 0; color: #43515e; font-size: 16px; }
+    .pipeline-editor-modal-head .modal-close { position: static; width: 30px; height: 30px; font-size: 22px; }
+    .pipeline-settings {
+      min-width: 0;
+      padding: 12px;
+      background: #f7fafc;
+      border: 1px solid #d7e1e7;
+    }
+    .pipeline-settings h4 {
+      margin: 0 0 10px;
+      color: #445563;
+      font-size: 14px;
+    }
+    .pipeline-settings hr {
+      height: 1px;
+      margin: 14px 0;
+      border: 0;
+      background: #d8e2e8;
+    }
+    .pipeline-node-form { display: grid; gap: 9px; }
+    .pipeline-node-form .input,
+    .pipeline-node-form .select { width: 100%; min-width: 0; }
+    .pipeline-node-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
+    .config-section-title {
+      display: flex;
+      align-items: center;
+      min-height: 46px;
+      margin-top: 18px;
+      padding: 0 2px;
+      color: #354755;
+      border-bottom: 2px solid #9fc5d8;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .pipeline-management-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .pipeline-management-head h3 { margin: 0; }
+    .pipeline-management-head .actions { margin-left: auto; }
+    #pipelineTable { border: 1px solid #d7e1e7; }
+    #pipelineTable table { min-width: 0; }
+    #pipelineTable th:last-child,
+    #pipelineTable td:last-child { width: 132px; }
+    .pipeline-editor {
+      min-width: 0;
+      overflow: hidden;
+      border: 1px solid #cbd9e1;
+      background: #fff;
+    }
+    .pipeline-editor-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 42px;
+      padding: 0 12px;
+      color: #506170;
+      background: #f7fafc;
+      border-bottom: 1px solid #d7e1e7;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .pipeline-node-palette { display: flex; flex-wrap: wrap; gap: 5px; }
+    .pipeline-node-palette button {
+      height: 26px;
+      padding: 0 8px;
+      color: #486272;
+      background: #fff;
+      border: 1px solid #bfced8;
+      border-radius: 3px;
+      font-size: 11px;
+    }
+    .pipeline-node-palette button:hover { color: #0e78b0; border-color: #69a5c4; background: #f3f9fc; }
+    .pipeline-canvas {
+      position: relative;
+      height: 460px;
+      overflow: hidden;
+      background-color: #fbfdfe;
+      background-image: linear-gradient(#e8eef2 1px, transparent 1px), linear-gradient(90deg, #e8eef2 1px, transparent 1px);
+      background-size: 24px 24px;
+      touch-action: none;
+    }
+    .pipeline-flow {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .pipeline-flow path { fill: none; stroke: #79a9c3; stroke-width: 3; marker-end: url(#pipelineArrow); }
+    .pipeline-node {
+      position: absolute;
+      z-index: 2;
+      width: 154px;
+      min-height: 70px;
+      padding: 9px 10px;
+      color: #425462;
+      text-align: left;
+      background: #fff;
+      border: 1px solid #abc1ce;
+      border-radius: 4px;
+      box-shadow: 0 2px 5px rgba(44, 76, 95, .13);
+      cursor: grab;
+      user-select: none;
+    }
+    .pipeline-node:active { cursor: grabbing; }
+    .pipeline-node.selected { border-color: #168ac4; box-shadow: 0 0 0 2px rgba(22, 138, 196, .16); }
+    .pipeline-node b,
+    .pipeline-node small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pipeline-node b { font-size: 13px; }
+    .pipeline-node small { margin-top: 4px; color: #738493; font-size: 11px; }
+    .pipeline-node-kind {
+      display: inline-flex;
+      align-items: center;
+      max-width: 100%;
+      margin-bottom: 5px;
+      padding: 2px 5px;
+      color: #1675a6;
+      background: #eaf6fb;
+      border-radius: 2px;
+      font-size: 10px;
+      line-height: 1;
+    }
+    .pipeline-empty {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      color: #718291;
+      text-align: center;
+    }
     @media (max-width: 1000px) {
-      .analysis-workbench, .analysis-workspace, .analysis-layout, .analysis-live-bottom { grid-template-columns: 1fr; }
+      .analysis-workbench, .analysis-workspace, .analysis-layout, .analysis-event-snapshots, .analysis-event-info-grid, .pipeline-workspace { grid-template-columns: 1fr; }
+      .pipeline-canvas { height: 420px; }
     }
     .form-panel {
       padding: 18px;
@@ -1482,11 +1964,12 @@ std::string_view embeddedIndexHtml() {
       <button class="nav-item" data-view="devices"><span class="nav-icon">■</span>国标设备</button>
       <button class="nav-item" data-view="split"><span class="nav-icon">▦</span>分屏展示</button>
       <button class="nav-item" data-view="map"><span class="nav-icon">◆</span>电子地图</button>
+      <button class="nav-item" data-view="cloud"><span class="nav-icon">☁</span>云端录像</button>
+      <button class="nav-item" data-view="cascade"><span class="nav-icon">↥</span>国标级联</button>
       <button class="nav-item" data-view="intelligence"><span class="nav-icon">◉</span>智能布控</button>
       <button class="nav-item" data-view="analysis"><span class="nav-icon">▲</span>智能分析</button>
       <button class="nav-item" data-view="alarm-records"><span class="nav-icon">▤</span>报警记录</button>
-      <button class="nav-item" data-view="cloud"><span class="nav-icon">☁</span>云端录像</button>
-      <button class="nav-item" data-view="cascade"><span class="nav-icon">↥</span>国标级联</button>
+      <button class="nav-item" data-view="analysis-config"><span class="nav-icon">◌</span>智能配置</button>
       <button class="nav-item" data-view="users"><span class="nav-icon">●</span>用户管理</button>
       <button class="nav-item" data-view="logs"><span class="nav-icon">▣</span>操作日志</button>
       <button class="nav-item" data-view="config"><span class="nav-icon">⚙</span>基础配置</button>
@@ -1683,49 +2166,33 @@ std::string_view embeddedIndexHtml() {
       </section>
 
       <section id="analysisView" class="hidden">
-        <div class="page-title">智能分析</div>
-        <div class="module-strip">
-          <div class="module-stat"><span>相机</span><b id="analysisCameraCount">0</b></div>
-          <div class="module-stat"><span>实况报警</span><b id="analysisLiveCount">0</b></div>
-          <div class="module-stat"><span>待确认</span><b id="analysisPendingCount">0</b></div>
-          <div class="module-stat"><span>历史记录</span><b id="analysisHistoryCount">0</b></div>
-        </div>
         <div class="analysis-workbench">
           <aside class="analysis-camera-tree">
-            <div class="side-head"><span>相机树</span><span id="analysisCameraTotal">0 台</span></div>
+            <div class="side-head"><span>设备树</span><span id="analysisCameraTotal">0 台</span></div>
+            <div class="analysis-device-root">接入相机</div>
             <div class="analysis-camera-list" id="analysisCameraTree"></div>
           </aside>
           <section class="analysis-live-content">
             <section class="analysis-panel">
               <div class="analysis-panel-head"><span id="analysisLiveTitle">实况监测</span><div class="actions"><label style="display:inline-flex;align-items:center;gap:6px;color:#5b6976;font-weight:400"><input id="analysisShowBoxes" type="checkbox" checked>显示检测框</label></div></div>
               <div class="analysis-live-stage" id="analysisLiveStage" data-camera="请选择相机">
-                <video id="analysisLiveVideo" muted playsinline autoplay></video>
-                <div class="analysis-live-overlay" id="analysisLiveOverlay"></div>
-                <div class="analysis-live-empty hidden" id="analysisLiveEmpty">请选择相机开始实时分析</div>
+                <div class="analysis-live-media" id="analysisLiveMedia" data-camera="请选择相机">
+                  <video id="analysisLiveVideo" muted playsinline autoplay></video>
+                  <div class="analysis-live-overlay" id="analysisLiveOverlay"></div>
+                  <div class="analysis-live-empty hidden" id="analysisLiveEmpty">请选择相机开始实时分析</div>
+                </div>
               </div>
             </section>
-            <div class="analysis-live-bottom">
-              <section class="analysis-panel">
-                <div class="analysis-panel-head"><span>实况报警</span><span id="analysisLiveAlarmCount" class="analysis-status alert">0 条</span></div>
-                <div class="analysis-live-list" id="analysisLiveList"></div>
-              </section>
-              <section class="analysis-panel">
-                <div class="analysis-panel-head"><span>证据链</span><span id="analysisLiveEvidenceState" class="analysis-status">SHA-256</span></div>
-                <div class="table-wrap" id="analysisLiveDetail"></div>
-              </section>
-            </div>
+            <section class="analysis-panel">
+              <div class="analysis-panel-head"><span>报警与证据链</span><span id="analysisLiveEvidenceState" class="analysis-status">SHA-256</span></div>
+              <div class="table-wrap" id="analysisLiveDetail"></div>
+            </section>
           </section>
         </div>
       </section>
 
       <section id="alarmRecordsView" class="hidden">
         <div class="page-title">报警记录</div>
-        <div class="module-strip">
-          <div class="module-stat"><span>总记录</span><b id="alarmRecordTotalCount">0</b></div>
-          <div class="module-stat"><span>触发中</span><b id="alarmRecordTriggeredCount">0</b></div>
-          <div class="module-stat"><span>已恢复</span><b id="alarmRecordRecoveredCount">0</b></div>
-          <div class="module-stat"><span>待确认</span><b id="alarmRecordPendingCount">0</b></div>
-        </div>
         <div class="toolbar analysis-toolbar">
           <label>相机 <select class="select" id="alarmRecordDevice"></select></label>
           <label>事件 <select class="select" id="alarmRecordType"></select></label>
@@ -1735,16 +2202,11 @@ std::string_view embeddedIndexHtml() {
           <label>结束 <input class="input" id="alarmRecordEnd" type="date"></label>
           <button class="btn blue" id="alarmRecordRefresh" type="button">刷新</button>
         </div>
-        <div class="analysis-layout">
-          <div>
-            <div class="analysis-section-title"><span>报警列表</span><span id="alarmRecordTotal" class="analysis-status alert">0 条</span></div>
-            <div class="table-wrap" id="alarmRecordTable"></div>
-          </div>
-          <div>
-            <div class="analysis-section-title"><span>记录详情</span><span id="alarmRecordDetailState" class="analysis-status">SHA-256</span></div>
-            <div class="table-wrap" id="alarmRecordDetail"></div>
-          </div>
-        </div>
+        <section class="analysis-panel">
+          <div class="analysis-panel-head"><span>触发记录</span><span id="alarmRecordTotal" class="analysis-status">0 条</span></div>
+          <div class="table-wrap" id="alarmRecordTable"></div>
+          <div class="pager" id="alarmRecordPager"></div>
+        </section>
       </section>
 
       <section id="cascadeView" class="hidden">
@@ -1820,30 +2282,13 @@ std::string_view embeddedIndexHtml() {
 
       <section id="configView" class="hidden">
         <div class="page-title">基础配置</div>
-        <div class="form-panel">
-          <h3>服务配置</h3>
-          <div class="config-grid">
-            <label>平台名称</label><input class="input" id="cfgTitle" value="VMS-lite">
-            <label>默认协议</label><select class="select" id="cfgProtocol"><option>HLS</option><option>WEBRTC</option><option>FLV</option><option>RTSP</option><option>RTMP</option></select>
-            <label>SIP 服务编号</label><input class="input wide-input" id="cfgSipId">
-            <label>SIP 域</label><input class="input" id="cfgSipDomain">
-            <label>SIP 监听 IP</label><input class="input" id="cfgSipIp">
-            <label>SIP 端口</label><input class="input" id="cfgSipPort" type="number" min="1" max="65535">
-            <label>HLS 基地址</label><input class="input wide-input" id="cfgHlsBase">
-            <label>RTSP 基地址</label><input class="input wide-input" id="cfgRtspBase">
-            <label>RTMP 基地址</label><input class="input wide-input" id="cfgRtmpBase">
-            <label>WebRTC 基地址</label><input class="input wide-input" id="cfgWebrtcBase">
-            <label>FLV 基地址</label><input class="input wide-input" id="cfgFlvBase">
-            <label>心跳超时(秒)</label><input class="input" id="cfgKeepalive" type="number" min="10">
-            <label>最大设备数</label><input class="input" id="cfgMaxDevices" type="number" min="1">
-          </div>
-          <div class="modal-actions">
-            <button class="btn blue" id="configSave" type="button">保存</button>
-            <button class="btn ghost" id="configReset" type="button">恢复默认</button>
-          </div>
-        </div>
+        <div class="table-wrap" id="baseConfigTable"></div>
+      </section>
+
+      <section id="analysisConfigView" class="hidden">
+        <div class="page-title">智能配置</div>
         <div class="form-panel" style="margin-top:8px">
-          <h3>VideoPipe 运行时</h3>
+          <h3>VideoPipe 运行时配置</h3>
           <div class="config-grid">
             <label>启用智能分析</label><select class="select" id="analysisEnabled"><option value="0">关闭</option><option value="1">开启</option></select>
             <label>运行时状态</label><span id="analysisRuntimeState" class="analysis-status">未配置</span>
@@ -1854,7 +2299,44 @@ std::string_view embeddedIndexHtml() {
           </div>
           <div class="modal-actions"><button class="btn blue" id="analysisConfigSave" type="button">保存运行时配置</button></div>
         </div>
-        <div class="table-wrap" id="configRuntime"></div>
+        <div class="form-panel" style="margin-top:8px">
+          <div class="pipeline-management-head"><h3>VideoPipe Pipeline 管理</h3><div class="actions"><span id="pipelineTotal" class="analysis-status">0 条</span><button class="btn blue" id="pipelineCreate" type="button">新建 Pipeline</button></div></div>
+          <div class="table-wrap" id="pipelineTable"></div>
+          <section class="pipeline-editor-content" id="pipelineEditorContent">
+          <div class="pipeline-editor-modal-head"><h3>Pipeline 编排 <span id="pipelineEditorTitle"></span></h3><button class="modal-close" id="pipelineEditorClose" type="button">×</button></div>
+          <div class="pipeline-toolbar">
+            <label>Pipeline
+              <select class="select" id="pipelineSelect"></select>
+            </label>
+            <button class="btn red" id="pipelineDelete" type="button">删除 Pipeline</button>
+            <span id="pipelineState" class="analysis-status">未配置</span>
+          </div>
+          <div class="pipeline-workspace">
+            <aside class="pipeline-settings">
+              <h4>Pipeline 属性</h4>
+              <div class="pipeline-node-form">
+                <label>名称<input class="input" id="pipelineName" maxlength="64" placeholder="人员检测 Pipeline"></label>
+                <label>适用算法类型<select class="select" id="pipelineType"></select></label>
+                <label>启用状态<select class="select" id="pipelineEnabled"><option value="1">启用</option><option value="0">停用</option></select></label>
+              </div>
+              <hr>
+              <h4>节点属性</h4>
+              <div class="pipeline-node-form" id="pipelineNodeForm">
+                <label>节点名称<input class="input" id="pipelineNodeName" maxlength="48" placeholder="请选择或添加节点"></label>
+                <label>节点类型<select class="select" id="pipelineNodeKind"></select></label>
+                <label>算法类型<select class="select" id="pipelineNodeType"></select></label>
+                <label>模型目录<input class="input" id="pipelineNodeModelDir" maxlength="256" placeholder="/opt/vp_data/models/person"></label>
+              </div>
+              <div class="pipeline-node-actions"><button class="btn red" id="pipelineNodeDelete" type="button">删除节点</button></div>
+            </aside>
+            <section class="pipeline-editor">
+              <div class="pipeline-editor-head"><span>数据流图</span><div class="pipeline-node-palette"><button data-pipeline-node="input" type="button">+ 输入</button><button data-pipeline-node="detector" type="button">+ 检测</button><button data-pipeline-node="tracker" type="button">+ 跟踪</button><button data-pipeline-node="rule" type="button">+ 规则</button><button data-pipeline-node="output" type="button">+ 输出</button></div></div>
+              <div class="pipeline-canvas" id="pipelineCanvas"></div>
+            </section>
+          </div>
+          <div class="modal-actions"><button class="btn blue" id="pipelineSave" type="button">保存 Pipeline 配置</button></div>
+          </section>
+        </div>
       </section>
 
       <section id="versionView" class="hidden">
@@ -1877,6 +2359,8 @@ std::string_view embeddedIndexHtml() {
   </div>
 
   <footer class="footer">Copyright © 2026 <a href="#">VMS-lite</a> All rights reserved.</footer>
+
+  <div class="modal-backdrop" id="pipelineEditorModal"></div>
 
   <div class="modal-backdrop" id="addModal">
     <section class="modal">
@@ -1902,6 +2386,10 @@ std::string_view embeddedIndexHtml() {
     <section class="modal">
       <div class="modal-head">设备详情<button class="modal-close" data-close="detailModal" type="button">×</button></div>
       <dl class="detail-grid" id="deviceDetail"></dl>
+      <div class="modal-actions">
+        <button class="btn red" id="deviceDetailDelete" type="button">删除设备</button>
+        <button class="btn ghost" data-close="detailModal" type="button">关闭</button>
+      </div>
     </section>
   </div>
 
@@ -1932,6 +2420,7 @@ std::string_view embeddedIndexHtml() {
           <label id="analysisSingleDeviceLabel">绑定相机</label><select class="select wide-input" id="analysisPlanDevice" required></select>
           <label id="analysisBatchDeviceLabel" class="hidden">批量相机</label><div id="analysisBatchDeviceRow" class="wide-input hidden"><div class="analysis-device-picker" id="analysisBatchDevicePicker"></div></div>
           <label>分析类型</label><select class="select" id="analysisPlanType"><option value="person">人员检测</option><option value="vehicle">车辆检测</option><option value="intrusion">区域入侵</option><option value="line-crossing">越界检测</option><option value="parking">违停检测</option><option value="smoke-fire">烟火检测</option><option value="face">人脸检测</option></select>
+          <label>智能 Pipeline</label><select class="select" id="analysisPlanPipeline"></select>
           <label>检测对象</label><div><label style="display:inline-flex;gap:5px;align-items:center;margin-right:11px"><input id="analysisTargetPerson" type="checkbox" checked>人员</label><label style="display:inline-flex;gap:5px;align-items:center"><input id="analysisTargetVehicle" type="checkbox">车辆</label></div>
           <label>置信度阈值</label><input class="input" id="analysisPlanConfidence" type="number" min="1" max="100" value="70" required>
           <label>区域重合率</label><input class="input" id="analysisPlanOverlap" type="number" min="1" max="100" value="20" required>
@@ -1960,9 +2449,9 @@ std::string_view embeddedIndexHtml() {
   </div>
 
   <div class="modal-backdrop" id="analysisEventModal">
-    <section class="modal">
-      <div class="modal-head">报警与证据详情<button class="modal-close" data-close="analysisEventModal" type="button">×</button></div>
-      <div class="detail-grid" id="analysisEventDetail"></div>
+    <section class="modal analysis-event-modal">
+      <div class="modal-head"><span id="analysisEventModalTitle">报警与证据详情</span><button class="modal-close" data-close="analysisEventModal" type="button">×</button></div>
+      <div class="analysis-event-detail-container" id="analysisEventDetail"></div>
       <div class="modal-actions"><button class="btn blue" id="analysisEventAcknowledge" type="button">确认报警</button><button class="btn ghost" data-close="analysisEventModal" type="button">关闭</button></div>
     </section>
   </div>
@@ -2048,9 +2537,10 @@ std::string_view embeddedIndexHtml() {
     };
     const defaultIntelligence = {
       enabled: false,
-      runtimePath: '',
+      runtimePath: './build/vms-videopipe',
       modelRoot: '',
       callbackToken: '',
+      pipelines: [],
       plans: [],
       acknowledgements: {}
     };
@@ -2082,9 +2572,18 @@ std::string_view embeddedIndexHtml() {
     let roiPreviewHls = null;
     let roiPreviewRequestId = 0;
     let analysisLiveHls = null;
+    let analysisLiveWebrtcSession = null;
     let analysisLivePreviewRequestId = 0;
     let analysisLivePreviewDeviceId = '';
+    let analysisVideoFrameCallbackId = 0;
+    let analysisRealtimeFrames = [];
+    let analysisRealtimeDetection = null;
+    let analysisLivePollingTimer = null;
+    let analysisLivePollingInFlight = false;
     let alarmRecordSelectedId = '';
+    let alarmRecordPage = 1;
+    const alarmRecordPageSize = 15;
+    let pipelineEditor = { pipelineId: '', nodeId: '', dragging: null };
     let webrtcSession = null;
     let currentPreview = null;
     let mapDrag = null;
@@ -2127,6 +2626,8 @@ std::string_view embeddedIndexHtml() {
       analysisLiveDeviceId: '',
       analysisLiveEventId: '',
       analysisShowBoxes: true,
+      deviceFocusId: '',
+      detailDeviceId: '',
       users: loadJson('vmsLiteUsers', defaultUsers),
       logs: loadJson('vmsLiteLogs', []),
       alarms: loadJson('vmsLiteAlarms', [])
@@ -2212,6 +2713,21 @@ std::string_view embeddedIndexHtml() {
       if (state.currentView === 'alarm-records') renderAlarmRecords();
     }
 
+    function upsertDeviceState(device) {
+      if (!device || !device.deviceId) return;
+      const next = state.devices.slice();
+      const index = next.findIndex(item => item.deviceId === device.deviceId);
+      if (index >= 0) {
+        next[index] = device;
+      } else {
+        next.push(device);
+      }
+      state.devices = next;
+      if (state.selectedDevice?.deviceId === device.deviceId) {
+        state.selectedDevice = device;
+      }
+    }
+
     async function api(path, options) {
       const res = await fetch(path, options);
       const data = await res.json().catch(() => ({}));
@@ -2222,8 +2738,12 @@ std::string_view embeddedIndexHtml() {
     function openModal(id) { $(id).classList.add('show'); }
     function closeModal(id) {
       $(id).classList.remove('show');
+      if (id === 'pipelineEditorModal') $('pipelineEditorContent').classList.remove('show');
       if (id === 'analysisPlanModal') {
         stopAnalysisRoiPreview();
+      }
+      if (id === 'detailModal') {
+        state.detailDeviceId = '';
       }
       if (id === 'playerModal') {
         if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
@@ -2254,6 +2774,7 @@ std::string_view embeddedIndexHtml() {
         'alarm-records': 'alarmRecordsView',
         cloud: 'cloudView',
         cascade: 'cascadeView',
+        'analysis-config': 'analysisConfigView',
         users: 'usersView',
         logs: 'logsView',
         config: 'configView',
@@ -2264,7 +2785,8 @@ std::string_view embeddedIndexHtml() {
       document.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('active', item.dataset.view === activeView));
       $(views[view] || 'overviewView').classList.remove('hidden');
       renderCurrentModule(true);
-      if (view === 'intelligence' || view === 'analysis' || view === 'alarm-records' || view === 'config') loadIntelligence({ silent: true });
+      if (view === 'devices' || view === 'channels' || view === 'analysis') refresh();
+      if (view === 'intelligence' || view === 'alarm-records' || view === 'analysis-config') loadIntelligence({ silent: true });
     }
 
     function loadScript(src, globalName) {
@@ -2519,6 +3041,7 @@ std::string_view embeddedIndexHtml() {
 
     function renderCurrentModule(full) {
       if (state.currentView === 'overview') renderOverview(state.status);
+      if (state.currentView === 'devices') renderDevices();
       if (state.currentView === 'split') full ? renderSplit() : renderSplitList();
       if (state.currentView === 'map') renderMap();
       if (state.currentView === 'intelligence') {
@@ -2539,11 +3062,10 @@ std::string_view embeddedIndexHtml() {
       if (state.currentView === 'users') renderUsers();
       if (state.currentView === 'logs') renderLogs();
       if (state.currentView === 'config') {
-        if (full) {
-          fillConfigForm();
-          fillIntelligenceForm();
-        }
-        renderConfigRuntime();
+        renderBaseConfig();
+      }
+      if (state.currentView === 'analysis-config') {
+        if (full) fillIntelligenceForm();
       }
       if (state.currentView === 'version') renderVersion();
     }
@@ -2587,7 +3109,7 @@ std::string_view embeddedIndexHtml() {
       $('deviceTotal').textContent = `共 ${devices.length} 条`;
       if (!devices.length) { $('deviceTable').innerHTML = '<div class="empty">暂无设备</div>'; return; }
       const rows = devices.map(d => `
-        <tr>
+        <tr data-device-row="${attr(d.deviceId)}" class="${d.deviceId === state.deviceFocusId ? 'active-row' : ''}">
           <td title="${attr(d.deviceId)}">${esc(d.deviceId)}</td>
           <td><span class="name-link" data-action="channels" data-id="${attr(d.deviceId)}">${esc(d.name || d.deviceId)}</span></td>
           <td>${esc((d.protocol || 'gb28181').toUpperCase())}</td>
@@ -2604,7 +3126,12 @@ std::string_view embeddedIndexHtml() {
             <button class="btn red" data-action="delete" data-id="${attr(d.deviceId)}">删除</button>
           </div></td>
         </tr>`).join('');
-      $('deviceTable').innerHTML = `<table><thead><tr><th>设备国标编号</th><th>名称</th><th>设备类型</th><th>在线状态</th><th>出口 IP</th><th>直播状态</th><th>最近心跳</th><th>最近注册</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`;
+      $('deviceTable').innerHTML = `<table class="device-table"><thead><tr><th>设备国标编号</th><th>名称</th><th>设备类型</th><th>在线状态</th><th>出口 IP</th><th>直播状态</th><th>最近心跳</th><th>最近注册</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table>`;
+      if (state.deviceFocusId) {
+        const row = $('deviceTable').querySelector(`[data-device-row="${CSS.escape(state.deviceFocusId)}"]`);
+        if (row) row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        state.deviceFocusId = '';
+      }
     }
 
     function renderChannels(device) {
@@ -2672,6 +3199,8 @@ std::string_view embeddedIndexHtml() {
     async function showDetail(id) {
       try {
         const d = await api(`/api/devices/${encodeURIComponent(id)}`);
+        state.deviceFocusId = d.deviceId;
+        state.detailDeviceId = d.deviceId;
         $('deviceDetail').innerHTML = `
           <dt>设备编号</dt><dd>${esc(d.deviceId)}</dd>
           <dt>名称</dt><dd>${esc(d.name || '-')}</dd>
@@ -2691,9 +3220,23 @@ std::string_view embeddedIndexHtml() {
       if (!confirm(`删除设备 ${id}？`)) return;
       try {
         await api(`/api/devices/${encodeURIComponent(id)}`, { method: 'DELETE' });
-        show('设备已删除');
+        const removedPlanIds = state.intelligence.plans.filter(plan => plan.deviceId === id).map(plan => plan.id);
+        let planCleanupFailed = false;
+        if (removedPlanIds.length) {
+          state.intelligence = normalizeIntelligence({
+            ...state.intelligence,
+            plans: state.intelligence.plans.filter(plan => plan.deviceId !== id)
+          });
+          removedPlanIds.forEach(planId => analysisPlanRuntimeStates.delete(planId));
+          if (!await saveIntelligence({ silent: true })) {
+            planCleanupFailed = true;
+          }
+        }
+        show(planCleanupFailed ? '设备已删除，但关联布控方案清理失败' : '设备已删除');
         addLog('WARN', '删除设备', id);
         closeModal('detailModal');
+        state.detailDeviceId = '';
+        if (state.deviceFocusId === id) state.deviceFocusId = '';
         state.splitCells = state.splitCells.map(cell => cell?.deviceId === id ? null : cell);
         delete state.mapPositions[id];
         saveMapPositions();
@@ -3236,10 +3779,29 @@ std::string_view embeddedIndexHtml() {
       }).filter(Boolean);
     }
 
+    function analysisEventImageCard(url, label, state, stateLabel) {
+      const safeUrl = attr(url || '');
+      const image = url
+        ? `<a href="${safeUrl}" target="_blank" rel="noreferrer"><img src="${safeUrl}" alt="${attr(label)}" onerror="this.parentElement.classList.add('hidden');this.parentElement.nextElementSibling.classList.remove('hidden')"></a>`
+        : '';
+      const fallback = `<div class="analysis-event-media-empty ${url ? 'hidden' : ''}">未提供${esc(label)}</div>`;
+      return `<section class="analysis-event-media-card"><div class="analysis-event-media-head"><b>${esc(label)}</b><span class="analysis-event-media-state ${state}">${esc(stateLabel)}</span></div>${image}${fallback}</section>`;
+    }
+
+    function analysisEventVideoCard(url, eventId) {
+      const safeUrl = attr(url || '');
+      const media = url
+        ? `<video controls playsinline preload="metadata" src="${safeUrl}"></video>`
+        : '<div class="analysis-event-media-empty">当前报警未生成录像取证</div>';
+      const filename = `${String(eventId || 'alarm').replace(/[^a-zA-Z0-9_-]/g, '_')}-evidence.mp4`;
+      const action = url
+        ? `<span class="analysis-event-media-actions"><a class="link-text" href="${safeUrl}" target="_blank" rel="noreferrer">新窗口播放</a><a class="link-text" href="${safeUrl}" download="${attr(filename)}">下载视频</a></span>`
+        : '<span class="offline">未提供</span>';
+      return `<section class="analysis-event-media-card analysis-event-video"><div class="analysis-event-media-head"><b>视频记录</b>${action}</div>${media}</section>`;
+    }
+
     function analysisEventHtml(event) {
-      if (!event) {
-        return '<div class="empty">暂无可查看的报警记录</div>';
-      }
+      if (!event) return '<div class="empty">暂无可查看的报警记录</div>';
       const plan = state.intelligence.plans.find(item => item.id === event.planId);
       const device = state.devices.find(item => item.deviceId === event.deviceId);
       const acknowledgement = analysisEventAcknowledgement(event);
@@ -3248,8 +3810,23 @@ std::string_view embeddedIndexHtml() {
       const videoUrl = event.videoUrl || event.clipUrl || '';
       const boxes = analysisEventBoxes(event);
       const lifecycle = analysisEventStatus(event);
-      const evidence = [triggerSnapshotUrl ? `<a class="link-text" href="${attr(triggerSnapshotUrl)}" target="_blank" rel="noreferrer">触发图</a>` : '未提供触发图', recoverySnapshotUrl ? `<a class="link-text" href="${attr(recoverySnapshotUrl)}" target="_blank" rel="noreferrer">恢复图</a>` : '未恢复/无恢复图', videoUrl ? `<a class="link-text" href="${attr(videoUrl)}" target="_blank" rel="noreferrer">视频记录</a>` : '未提供视频'].join('　');
-      return `<div class="event-detail-grid"><dt>报警编号</dt><dd>${esc(event.id || '-')}</dd><dt>报警状态</dt><dd><span class="analysis-status ${lifecycle === 'recovered' ? 'armed' : 'alert'}">${lifecycle === 'recovered' ? `已恢复${event.recoveryTime ? ` · ${fmtTime(event.recoveryTime)}` : ''}` : '触发中'}</span></dd><dt>确认状态</dt><dd>${acknowledgement ? `已确认 · ${fmtTime(acknowledgement.time)}` : '待确认'}</dd><dt>触发时间</dt><dd>${fmtTime(event.time)}</dd><dt>相机 / 方案</dt><dd>${esc(device?.name || event.deviceId || '-')} / ${esc(plan?.name || event.planId || '-')}</dd><dt>事件内容</dt><dd><span class="analysis-type">${esc(analysisTypeLabel(event.type))}</span> ${esc(event.description || '-')} · ${esc(event.level || '-')} · ${Number(event.confidence) || 0}%</dd><dt>检测框</dt><dd>${boxes.length ? `${boxes.length} 个${boxes[0]?.label ? ` · ${esc(boxes[0].label)}` : ''}` : '未提供'}</dd><dt>ROI / 取证</dt><dd>${plan?.roi?.length >= 3 ? `${plan.roi.length} 点 ROI` : '未绑定 ROI'} · 前 ${plan?.preSeconds ?? 0}s / 后 ${plan?.postSeconds ?? 0}s</dd><dt>证据文件</dt><dd>${evidence}</dd><dt>证据链</dt><dd><div class="event-evidence"><div>当前：<span class="evidence-hash" title="${attr(event.chainHash || '')}">${esc(event.chainHash || '-')}</span></div><div>前序：<span class="evidence-hash" title="${attr(event.prevHash || '')}">${esc(event.prevHash || '链起点')}</span></div><div style="margin-top:7px;color:#70808e;font-size:12px">来源：${esc(event.source || '-')} · SHA-256 不可篡改链</div></div></dd></div>`;
+      const lifecycleLabel = lifecycle === 'recovered'
+        ? `已恢复${event.recoveryTime ? ` · ${fmtTime(event.recoveryTime)}` : ''}`
+        : '触发中';
+      const targets = boxes.length
+        ? boxes.map(box => `${esc(box.label)}${box.score ? ` ${box.score}%` : ''}`).join('、')
+        : '未提供检测目标';
+      const snapshots = [
+        analysisEventImageCard(triggerSnapshotUrl, '触发图', '', '触发时'),
+        analysisEventImageCard(recoverySnapshotUrl, '恢复图', lifecycle === 'recovered' ? 'recovered' : '', lifecycle === 'recovered' ? '已恢复' : '未恢复')
+      ].join('');
+      const planParameters = plan
+        ? `${esc(analysisTypeLabel(plan.type))} · 置信度 >= ${Number(plan.confidence) || 0}% · 区域重合率 >= ${Number(plan.regionOverlap) || 0}%`
+        : '未关联布控方案';
+      const statusMarkup = `<span class="analysis-status ${lifecycle === 'recovered' ? 'armed' : 'alert'}">${lifecycleLabel}</span>`;
+      const confirmation = acknowledgement ? `已确认 · ${fmtTime(acknowledgement.time)}` : '待确认';
+      const roiEvidence = `${plan?.roi?.length >= 3 ? `${plan.roi.length} 点 ROI` : '未绑定 ROI'} · 前 ${plan?.preSeconds ?? 0}s / 后 ${plan?.postSeconds ?? 0}s`;
+      return `<div class="analysis-event-detail"><section class="analysis-event-section"><h3 class="analysis-event-section-title">基本信息</h3><div class="analysis-event-info-grid"><div class="analysis-event-info-item"><span>事件编号</span><b>${esc(event.id || '-')}</b></div><div class="analysis-event-info-item"><span>触发时间</span><b>${fmtTime(event.time)}</b></div><div class="analysis-event-info-item"><span>事件类型</span><b>${esc(analysisTypeLabel(event.type))}</b></div><div class="analysis-event-info-item"><span>处理状态</span><b>${statusMarkup}</b></div><div class="analysis-event-info-item"><span>确认状态</span><b>${confirmation}</b></div><div class="analysis-event-info-item"><span>恢复时间</span><b>${event.recoveryTime ? fmtTime(event.recoveryTime) : '未恢复'}</b></div><div class="analysis-event-info-item"><span>相机设备</span><b>${esc(device?.name || event.deviceId || '-')}</b></div><div class="analysis-event-info-item"><span>布控方案</span><b>${esc(plan?.name || event.planId || '-')}</b></div></div></section><section class="analysis-event-section"><h3 class="analysis-event-section-title">检测与取证</h3><div class="analysis-event-summary"><b>事件内容：</b><span class="analysis-type">${esc(analysisTypeLabel(event.type))}</span> ${esc(event.description || '-')} · ${esc(event.level || '-')} · ${Number(event.confidence) || 0}%</div><div class="analysis-event-summary"><b>检测目标：</b>${boxes.length} 个 · ${targets}<br><b>算法参数：</b>${planParameters}<br><b>ROI / 取证：</b>${roiEvidence}</div></section><section class="analysis-event-section"><h3 class="analysis-event-section-title">事件图片记录</h3><div class="analysis-event-snapshots">${snapshots}</div></section><section class="analysis-event-section"><h3 class="analysis-event-section-title">视频记录</h3>${analysisEventVideoCard(videoUrl, event.id)}</section><section class="analysis-event-section"><h3 class="analysis-event-section-title">证据链</h3><div class="event-evidence"><div>当前：<span class="evidence-hash" title="${attr(event.chainHash || '')}">${esc(event.chainHash || '-')}</span></div><div>前序：<span class="evidence-hash" title="${attr(event.prevHash || '')}">${esc(event.prevHash || '链起点')}</span></div><div style="margin-top:7px;color:#70808e;font-size:12px">来源：${esc(event.source || '-')} · SHA-256 不可篡改链</div></div></section></div>`;
     }
 
     function analysisRecordTypeOptions() {
@@ -3289,6 +3866,8 @@ std::string_view embeddedIndexHtml() {
       const raw = value && typeof value === 'object' ? value : {};
       const toBoolean = input => input === true || input === 1 || input === '1' || input === 'true';
       const bounded = (input, fallback, min, max) => Math.max(min, Math.min(max, Number(input) || fallback));
+      const pipelineTypes = new Set(['person', 'vehicle', 'intrusion', 'line-crossing', 'parking', 'smoke-fire', 'face']);
+      const pipelineKinds = new Set(['input', 'detector', 'tracker', 'rule', 'output']);
       const roi = input => Array.isArray(input) ? input.slice(0, 32).map(point => ({
         x: Math.round(bounded(point?.x ?? point?.[0], 0, 0, 1000)),
         y: Math.round(bounded(point?.y ?? point?.[1], 0, 0, 563))
@@ -3297,11 +3876,40 @@ std::string_view embeddedIndexHtml() {
         ? Object.fromEntries(Object.entries(raw.acknowledgements).slice(-500).map(([id, item]) => [String(id).slice(0, 96), {
           time: Math.max(0, Number(item?.time) || 0), user: String(item?.user || 'guest').slice(0, 64)
         }])) : {};
+      const pipelines = Array.isArray(raw.pipelines) ? raw.pipelines.slice(0, 24).map((pipeline, pipelineIndex) => {
+        const pipelineType = pipelineTypes.has(String(pipeline?.type || '')) ? String(pipeline.type) : 'person';
+        const nodes = Array.isArray(pipeline?.nodes) ? pipeline.nodes.slice(0, 32).map((node, nodeIndex) => {
+          const kind = pipelineKinds.has(String(node?.kind || '')) ? String(node.kind) : 'detector';
+          const type = pipelineTypes.has(String(node?.type || '')) ? String(node.type) : pipelineType;
+          return {
+            id: String(node?.id || `node-${nodeIndex + 1}`).slice(0, 64),
+            name: String(node?.name || `${kind} 节点 ${nodeIndex + 1}`).slice(0, 48),
+            kind,
+            type,
+            modelDir: String(node?.modelDir || '').slice(0, 256),
+            x: Math.round(bounded(node?.x, 8 + (nodeIndex % 4) * 20, 0, 82)),
+            y: Math.round(bounded(node?.y, 12 + Math.floor(nodeIndex / 4) * 20, 0, 84))
+          };
+        }) : [];
+        const nodeIds = new Set(nodes.map(node => node.id));
+        const edges = Array.isArray(pipeline?.edges) ? pipeline.edges.slice(0, 64).map(edge => ({
+          from: String(edge?.from || '').slice(0, 64), to: String(edge?.to || '').slice(0, 64)
+        })).filter(edge => edge.from && edge.to && edge.from !== edge.to && nodeIds.has(edge.from) && nodeIds.has(edge.to)) : [];
+        return {
+          id: String(pipeline?.id || `pipeline-${pipelineIndex + 1}`).slice(0, 64),
+          name: String(pipeline?.name || `智能 Pipeline ${pipelineIndex + 1}`).slice(0, 64),
+          type: pipelineType,
+          enabled: toBoolean(pipeline?.enabled),
+          nodes,
+          edges
+        };
+      }) : [];
       const plans = Array.isArray(raw.plans) ? raw.plans.slice(0, 64).map((plan, index) => ({
         id: String(plan?.id || `plan-${index + 1}`).slice(0, 64),
         name: String(plan?.name || `布控计划 ${index + 1}`).slice(0, 64),
         deviceId: String(plan?.deviceId || '').slice(0, 64),
         type: String(plan?.type || 'person').slice(0, 32),
+        pipelineId: String(plan?.pipelineId || '').slice(0, 64),
         zone: String(plan?.zone || '').slice(0, 64),
         targetTypes: Array.isArray(plan?.targetTypes) ? plan.targetTypes.filter(item => ['person', 'vehicle'].includes(item)).slice(0, 2) : [plan?.type === 'vehicle' ? 'vehicle' : 'person'],
         confidence: bounded(plan?.confidence, 70, 1, 100),
@@ -3321,12 +3929,175 @@ std::string_view embeddedIndexHtml() {
       })) : [];
       return {
         enabled: toBoolean(raw.enabled),
-        runtimePath: String(raw.runtimePath || '').slice(0, 256),
+        runtimePath: String(raw.runtimePath || './build/vms-videopipe').slice(0, 256),
         modelRoot: String(raw.modelRoot || '').slice(0, 256),
         callbackToken: String(raw.callbackToken || '').slice(0, 128),
+        pipelines,
         plans,
         acknowledgements
       };
+    }
+
+    const pipelineNodeKindLabels = {
+      input: '视频输入', detector: '智能检测', tracker: '目标跟踪', rule: '规则引擎', output: '事件输出'
+    };
+
+    function pipelineTypeOptions(selected = '') {
+      return ['person', 'vehicle', 'intrusion', 'line-crossing', 'parking', 'smoke-fire', 'face']
+        .map(type => `<option value="${type}" ${type === selected ? 'selected' : ''}>${esc(analysisTypeLabel(type))}</option>`).join('');
+    }
+
+    function pipelineKindOptions(selected = '') {
+      return Object.entries(pipelineNodeKindLabels)
+        .map(([kind, label]) => `<option value="${kind}" ${kind === selected ? 'selected' : ''}>${esc(label)}</option>`).join('');
+    }
+
+    function currentPipeline() {
+      return state.intelligence.pipelines.find(pipeline => pipeline.id === pipelineEditor.pipelineId) || null;
+    }
+
+    function currentPipelineNode(pipeline = currentPipeline()) {
+      return pipeline?.nodes.find(node => node.id === pipelineEditor.nodeId) || null;
+    }
+
+    function openPipelineEditor(pipelineId) {
+      const pipeline = state.intelligence.pipelines.find(item => item.id === pipelineId);
+      if (!pipeline) return;
+      pipelineEditor = { pipelineId: pipeline.id, nodeId: pipeline.nodes[0]?.id || '', dragging: null };
+      renderPipelineConfiguration();
+      $('pipelineEditorTitle').textContent = `· ${pipeline.name}`;
+      $('pipelineEditorContent').classList.add('show');
+      openModal('pipelineEditorModal');
+    }
+
+    function closePipelineEditor() {
+      $('pipelineEditorContent').classList.remove('show');
+      closeModal('pipelineEditorModal');
+    }
+
+    function createPipelineNode(kind, type, index) {
+      const labels = { input: '视频输入', detector: `${analysisTypeLabel(type)}检测`, tracker: '目标跟踪', rule: '告警规则', output: '事件输出' };
+      const columns = [5, 24, 43, 62, 78];
+      return {
+        id: `node-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        name: labels[kind] || '处理节点',
+        kind,
+        type,
+        modelDir: kind === 'detector' ? `/opt/vp_data/models/${type}` : '',
+        x: columns[Math.min(index, columns.length - 1)],
+        y: 42
+      };
+    }
+
+    function createPipeline(type = 'person') {
+      const kinds = ['input', 'detector', 'tracker', 'rule', 'output'];
+      const nodes = kinds.map((kind, index) => createPipelineNode(kind, type, index));
+      return {
+        id: `pipeline-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        name: `${analysisTypeLabel(type)} Pipeline`,
+        type,
+        enabled: true,
+        nodes,
+        edges: nodes.slice(1).map((node, index) => ({ from: nodes[index].id, to: node.id }))
+      };
+    }
+
+    function removePipeline(pipelineId) {
+      const pipeline = state.intelligence.pipelines.find(item => item.id === pipelineId);
+      if (!pipeline) return;
+      state.intelligence.pipelines = state.intelligence.pipelines.filter(item => item.id !== pipelineId);
+      state.intelligence.plans = state.intelligence.plans.map(plan => plan.pipelineId === pipelineId ? { ...plan, pipelineId: '' } : plan);
+      pipelineEditor = { pipelineId: '', nodeId: '', dragging: null };
+      renderPipelineConfiguration();
+    }
+
+    function renderPipelineTable() {
+      const pipelines = state.intelligence.pipelines;
+      $('pipelineTotal').textContent = `${pipelines.length} 条`;
+      if (!pipelines.length) {
+        $('pipelineTable').innerHTML = '<div class="empty">暂无 Pipeline，请新建后配置节点和模型目录</div>';
+        return;
+      }
+      $('pipelineTable').innerHTML = `<table><thead><tr><th>Pipeline 名称</th><th>适用算法</th><th>状态</th><th>节点数</th><th>模型节点</th><th>操作</th></tr></thead><tbody>${pipelines.map(pipeline => {
+        const modelNodes = pipeline.nodes.filter(node => node.modelDir).length;
+        return `<tr class="${pipeline.id === pipelineEditor.pipelineId ? 'active-row' : ''}"><td>${esc(pipeline.name)}</td><td><span class="analysis-type">${esc(analysisTypeLabel(pipeline.type))}</span></td><td><span class="analysis-status ${pipeline.enabled ? 'armed' : ''}">${pipeline.enabled ? '已启用' : '已停用'}</span></td><td>${pipeline.nodes.length}</td><td>${modelNodes}</td><td><div class="actions"><button class="btn" data-pipeline-manage="edit" data-id="${attr(pipeline.id)}" type="button">编辑</button><button class="btn red" data-pipeline-manage="delete" data-id="${attr(pipeline.id)}" type="button">删除</button></div></td></tr>`;
+      }).join('')}</tbody></table>`;
+    }
+
+    function syncPipelineSettings() {
+      const pipeline = currentPipeline();
+      const node = currentPipelineNode(pipeline);
+      $('pipelineState').textContent = pipeline ? (pipeline.enabled ? '已启用' : '已停用') : '未配置';
+      $('pipelineState').className = `analysis-status ${pipeline?.enabled ? 'armed' : ''}`;
+      $('pipelineName').disabled = !pipeline;
+      $('pipelineType').disabled = !pipeline;
+      $('pipelineEnabled').disabled = !pipeline;
+      $('pipelineDelete').disabled = !pipeline;
+      $('pipelineName').value = pipeline?.name || '';
+      $('pipelineType').innerHTML = pipelineTypeOptions(pipeline?.type || 'person');
+      $('pipelineEnabled').value = pipeline?.enabled ? '1' : '0';
+      ['pipelineNodeName', 'pipelineNodeKind', 'pipelineNodeType', 'pipelineNodeModelDir', 'pipelineNodeDelete'].forEach(id => { $(id).disabled = !node; });
+      $('pipelineNodeName').value = node?.name || '';
+      $('pipelineNodeKind').innerHTML = pipelineKindOptions(node?.kind || 'detector');
+      $('pipelineNodeType').innerHTML = pipelineTypeOptions(node?.type || pipeline?.type || 'person');
+      $('pipelineNodeModelDir').value = node?.modelDir || '';
+    }
+
+    function pipelineFlowMarkup(pipeline) {
+      const nodes = new Map(pipeline.nodes.map(node => [node.id, node]));
+      const paths = pipeline.edges.map(edge => {
+        const from = nodes.get(edge.from);
+        const to = nodes.get(edge.to);
+        if (!from || !to) return '';
+        const x1 = Math.min(96, from.x + 16);
+        const y1 = Math.min(96, from.y + 8);
+        const x2 = to.x;
+        const y2 = Math.min(96, to.y + 8);
+        const bend = Math.max(4, Math.abs(x2 - x1) / 2);
+        return `<path d="M ${x1} ${y1} C ${x1 + bend} ${y1}, ${x2 - bend} ${y2}, ${x2} ${y2}"></path>`;
+      }).join('');
+      return `<svg class="pipeline-flow" id="pipelineFlow" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="pipelineArrow" markerWidth="4" markerHeight="4" refX="3.5" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 z" fill="#79a9c3"></path></marker></defs>${paths}</svg>`;
+    }
+
+    function refreshPipelineFlow() {
+      const pipeline = currentPipeline();
+      const flow = $('pipelineFlow');
+      if (pipeline && flow) flow.outerHTML = pipelineFlowMarkup(pipeline);
+    }
+
+    function renderPipelineCanvas() {
+      const target = $('pipelineCanvas');
+      const pipeline = currentPipeline();
+      if (!pipeline) {
+        target.innerHTML = '<div class="pipeline-empty">新建 Pipeline 后，可从上方添加或拖动节点配置数据流。</div>';
+        return;
+      }
+      const nodes = pipeline.nodes.map(node => `<button class="pipeline-node ${node.id === pipelineEditor.nodeId ? 'selected' : ''}" data-pipeline-node-id="${attr(node.id)}" type="button" style="left:${node.x}%;top:${node.y}%"><span class="pipeline-node-kind">${esc(pipelineNodeKindLabels[node.kind] || node.kind)}</span><b>${esc(node.name)}</b><small>${esc(analysisTypeLabel(node.type))}${node.modelDir ? ` · ${esc(node.modelDir)}` : ''}</small></button>`).join('');
+      target.innerHTML = `${pipelineFlowMarkup(pipeline)}${nodes || '<div class="pipeline-empty">请从上方添加节点。</div>'}`;
+    }
+
+    function renderPipelineConfiguration() {
+      state.intelligence = normalizeIntelligence(state.intelligence);
+      const pipelines = state.intelligence.pipelines;
+      if (!pipelines.some(pipeline => pipeline.id === pipelineEditor.pipelineId)) {
+        pipelineEditor.pipelineId = pipelines[0]?.id || '';
+        pipelineEditor.nodeId = pipelines[0]?.nodes[0]?.id || '';
+      }
+      const select = $('pipelineSelect');
+      select.innerHTML = pipelines.length ? pipelines.map(pipeline => `<option value="${attr(pipeline.id)}">${esc(pipeline.name)} · ${esc(analysisTypeLabel(pipeline.type))}${pipeline.enabled ? '' : ' · 已停用'}</option>`).join('') : '<option value="">暂无 Pipeline</option>';
+      select.value = pipelineEditor.pipelineId;
+      $('pipelineEditorTitle').textContent = currentPipeline() ? `· ${currentPipeline().name}` : '';
+      syncPipelineSettings();
+      renderPipelineTable();
+      renderPipelineCanvas();
+    }
+
+    function fillAnalysisPlanPipelines(selectedId = '') {
+      const type = $('analysisPlanType').value;
+      const pipelines = state.intelligence.pipelines.filter(pipeline => pipeline.enabled && pipeline.type === type);
+      const select = $('analysisPlanPipeline');
+      select.innerHTML = `<option value="">不使用 Pipeline</option>${pipelines.map(pipeline => `<option value="${attr(pipeline.id)}">${esc(pipeline.name)}</option>`).join('')}`;
+      select.value = pipelines.some(pipeline => pipeline.id === selectedId) ? selectedId : '';
     }
 
     async function loadIntelligence(options = {}) {
@@ -3340,7 +4111,9 @@ std::string_view embeddedIndexHtml() {
         if (state.currentView === 'intelligence') renderIntelligence();
         if (state.currentView === 'analysis') renderAnalysisLive();
         if (state.currentView === 'alarm-records') renderAlarmRecords();
-        if (state.currentView === 'config') fillIntelligenceForm();
+        if (state.currentView === 'analysis-config') {
+          fillIntelligenceForm();
+        }
       } catch (err) {
         if (!options.silent) show(err.message);
       }
@@ -3358,7 +4131,9 @@ std::string_view embeddedIndexHtml() {
         if (state.currentView === 'intelligence') renderIntelligence();
         if (state.currentView === 'analysis') renderAnalysisLive();
         if (state.currentView === 'alarm-records') renderAlarmRecords();
-        if (state.currentView === 'config') fillIntelligenceForm();
+        if (state.currentView === 'analysis-config') {
+          fillIntelligenceForm();
+        }
         return true;
       } catch (err) {
         if (!options.silent) show(err.message);
@@ -3367,15 +4142,26 @@ std::string_view embeddedIndexHtml() {
     }
 
     async function setAnalysisRuntimeEnabled(enabled) {
-      if (state.intelligence.enabled === enabled) {
-        show(enabled ? '智能分析已启动' : '智能分析已停止');
-        return;
-      }
       state.intelligence = normalizeIntelligence({ ...state.intelligence, enabled });
-      if (await saveIntelligence({ silent: true })) {
+      if (!await saveIntelligence({ silent: true })) return;
+      try {
+        await api('/api/intelligence/runtime', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ enabled })
+        });
         addLog('INFO', enabled ? '启动智能分析' : '停止智能分析', 'VideoPipe 运行时');
         show(enabled ? '智能分析已启动' : '智能分析已停止');
+      } catch (err) {
+        state.intelligence.enabled = false;
+        await saveIntelligence({ silent: true });
+        show(`VideoPipe 启动失败：${err.message}`);
       }
+    }
+
+    function analysisPlanRuntimeState(plan) {
+      const transient = analysisPlanRuntimeStates.get(plan?.id);
+      if (transient) return transient;
+      return plan?.running && state.intelligence.enabled ? 'running' : 'idle';
     }
 
     function fillIntelligenceForm() {
@@ -3385,6 +4171,7 @@ std::string_view embeddedIndexHtml() {
       $('analysisModelRoot').value = config.modelRoot;
       $('analysisCallbackToken').value = config.callbackToken;
       $('analysisCallbackUrl').value = `${window.location.origin}/api/intelligence/videopipe/event`;
+      renderPipelineConfiguration();
     }
 
     function fillAnalysisPlanDevices(selected = []) {
@@ -3454,32 +4241,32 @@ std::string_view embeddedIndexHtml() {
           return;
         }
         const video = $('analysisRoiVideo');
+        await loadScript('https://cdn.jsdelivr.net/npm/hls.js@latest', 'Hls');
+        if (window.Hls && window.Hls.isSupported()) {
+          if (requestId !== roiPreviewRequestId) return;
+          const Hls = window.Hls;
+          roiPreviewHls = new Hls({ lowLatencyMode: true, liveSyncDurationCount: 3, enableWorker: true });
+          roiPreviewHls.loadSource(hlsUrl);
+          roiPreviewHls.attachMedia(video);
+          roiPreviewHls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
+          roiPreviewHls.on(Hls.Events.ERROR, (_event, data) => {
+            if (!data.fatal || requestId !== roiPreviewRequestId) return;
+            if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+              roiPreviewHls.startLoad();
+            } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+              roiPreviewHls.recoverMediaError();
+            } else {
+              show('实况播放器异常，请重新打开布控配置');
+            }
+          });
+          return;
+        }
         if (video.canPlayType('application/vnd.apple.mpegurl')) {
           video.src = hlsUrl;
           await video.play().catch(() => {});
           return;
         }
-        await loadScript('https://cdn.jsdelivr.net/npm/hls.js@latest', 'Hls');
-        if (!window.Hls || !window.Hls.isSupported()) {
-          show('当前浏览器不支持嵌入式 HLS 实况');
-          return;
-        }
-        if (requestId !== roiPreviewRequestId) return;
-        const Hls = window.Hls;
-        roiPreviewHls = new Hls({ lowLatencyMode: true, liveSyncDurationCount: 3, enableWorker: true });
-        roiPreviewHls.loadSource(hlsUrl);
-        roiPreviewHls.attachMedia(video);
-        roiPreviewHls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
-        roiPreviewHls.on(Hls.Events.ERROR, (_event, data) => {
-          if (!data.fatal || requestId !== roiPreviewRequestId) return;
-          if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-            roiPreviewHls.startLoad();
-          } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
-            roiPreviewHls.recoverMediaError();
-          } else {
-            show('实况播放器异常，请重新打开布控配置');
-          }
-        });
+        show('当前浏览器不支持嵌入式 HLS 实况');
       } catch (err) { show(`实况加载失败：${err.message}`); }
     }
 
@@ -3532,6 +4319,7 @@ std::string_view embeddedIndexHtml() {
       fillAnalysisPlanDevices(plan?.deviceId ? [plan.deviceId] : preferredDeviceId ? [preferredDeviceId] : []);
       $('analysisPlanName').value = plan?.name || '';
       $('analysisPlanType').value = plan?.type || 'intrusion';
+      fillAnalysisPlanPipelines(plan?.pipelineId || '');
       $('analysisTargetPerson').checked = (plan?.targetTypes || ['person']).includes('person');
       $('analysisTargetVehicle').checked = (plan?.targetTypes || []).includes('vehicle');
       $('analysisPlanConfidence').value = plan?.confidence ?? 70;
@@ -3568,6 +4356,7 @@ std::string_view embeddedIndexHtml() {
         renderAlarmRecords();
       }
       $('analysisEventDetail').innerHTML = analysisEventHtml(event);
+      $('analysisEventModalTitle').textContent = `报警详情 · ${analysisAlarmCardId(event)}`;
       $('analysisEventAcknowledge').disabled = Boolean(acknowledgement);
       $('analysisEventAcknowledge').textContent = acknowledgement ? '已确认' : '确认报警';
       openModal('analysisEventModal');
@@ -3603,12 +4392,12 @@ std::string_view embeddedIndexHtml() {
         if (!plan) {
           return `<tr><td>${esc(device.name || device.deviceId)}<br><small>${esc(device.deviceId)}</small></td><td>-</td><td><span class="analysis-status">空闲</span></td><td><button class="btn blue" data-analysis-plan="create" data-device-id="${attr(device.deviceId)}" type="button">布控</button></td></tr>`;
         }
-        const runtimeState = analysisPlanRuntimeStates.get(plan.id) || (plan.running ? 'running' : 'idle');
+        const runtimeState = analysisPlanRuntimeState(plan);
         const status = runtimeState === 'starting' ? '启动中' : runtimeState === 'running' ? '分析中' : runtimeState === 'failed' ? '启动失败' : '空闲';
         const statusClass = runtimeState === 'running' ? 'armed' : runtimeState === 'failed' ? 'failed' : runtimeState === 'starting' ? 'pending' : '';
         const startLabel = runtimeState === 'starting' ? '启动中' : runtimeState === 'running' ? '已启动' : '启动';
         const startDisabled = runtimeState === 'starting' || runtimeState === 'running';
-        const stopDisabled = runtimeState !== 'running';
+        const stopDisabled = runtimeState === 'starting' || !plan.running;
         const controls = `<button class="btn blue" data-analysis-plan="deploy" data-id="${attr(plan.id)}" type="button">布控</button><button class="btn" data-analysis-plan="start" data-id="${attr(plan.id)}" type="button" ${startDisabled ? 'disabled' : ''}>${startLabel}</button><button class="btn red" data-analysis-plan="stop" data-id="${attr(plan.id)}" type="button" ${stopDisabled ? 'disabled' : ''}>停止</button>`;
         return `<tr><td>${esc(device.name || device.deviceId)}<br><small>${esc(device.deviceId)}</small></td><td><span class="analysis-type">${esc(analysisTypeLabel(plan.type))}</span></td><td><span class="analysis-status ${statusClass}">${status}</span></td><td><div class="actions">${controls}</div></td></tr>`;
       }).join('')}</tbody></table>`;
@@ -3663,17 +4452,56 @@ std::string_view embeddedIndexHtml() {
     }
 
     function analysisRuntimeLabel(plan) {
-      const stateName = analysisPlanRuntimeStates.get(plan?.id) || (plan?.running ? 'running' : 'idle');
+      const stateName = analysisPlanRuntimeState(plan);
       if (stateName === 'starting') return '启动中';
       if (stateName === 'running') return '分析中';
       if (stateName === 'failed') return '启动失败';
       return '空闲';
     }
 
+    function startAnalysisLivePolling() {
+      if (analysisLivePollingTimer) return;
+      const poll = async () => {
+        if (state.currentView !== 'analysis' || document.hidden || analysisLivePollingInFlight) return;
+        analysisLivePollingInFlight = true;
+        try {
+          const events = await api('/api/intelligence/events');
+          const nextEvents = Array.isArray(events.events) ? events.events : [];
+          const known = new Set(state.intelligenceEvents.map(event => event.id));
+          const latest = nextEvents.find(event => !known.has(event.id) && monitorEventStatus(event) === 'triggered');
+          state.intelligenceEvents = nextEvents;
+          if (latest && latest.deviceId === state.analysisLiveDeviceId) {
+            analysisSelectedEventId = latest.id;
+          }
+          renderAnalysisLive();
+        } catch (err) {
+          // The regular dashboard refresh will retry and surface persistent failures.
+        } finally {
+          analysisLivePollingInFlight = false;
+        }
+      };
+      poll();
+      analysisLivePollingTimer = window.setInterval(poll, 800);
+    }
+
+    function stopAnalysisLivePolling() {
+      if (analysisLivePollingTimer) {
+        window.clearInterval(analysisLivePollingTimer);
+        analysisLivePollingTimer = null;
+      }
+      if (state.currentView !== 'analysis') stopAnalysisLivePreview();
+    }
+
+    function analysisDeployedDevices() {
+      const planDeviceIds = new Set(state.intelligence.plans.map(plan => plan.deviceId).filter(Boolean));
+      return state.devices.filter(device => planDeviceIds.has(device.deviceId));
+    }
+
     function ensureAnalysisLiveDevice() {
-      if (state.devices.some(device => device.deviceId === state.analysisLiveDeviceId)) return state.analysisLiveDeviceId;
-      const runningPlan = state.intelligence.plans.find(plan => plan.running && state.devices.some(device => device.deviceId === plan.deviceId));
-      state.analysisLiveDeviceId = runningPlan?.deviceId || state.devices.find(device => device.status)?.deviceId || state.devices[0]?.deviceId || '';
+      const devices = analysisDeployedDevices();
+      if (devices.some(device => device.deviceId === state.analysisLiveDeviceId)) return state.analysisLiveDeviceId;
+      const runningPlan = state.intelligence.plans.find(plan => plan.running && devices.some(device => device.deviceId === plan.deviceId));
+      state.analysisLiveDeviceId = runningPlan?.deviceId || devices[0]?.deviceId || '';
       return state.analysisLiveDeviceId;
     }
 
@@ -3684,9 +4512,152 @@ std::string_view embeddedIndexHtml() {
       layer.innerHTML = boxes.map(box => `<div class="analysis-live-box ${event.level === '紧急' ? 'critical' : ''}" style="left:${box.left.toFixed(3)}%;top:${box.top.toFixed(3)}%;width:${box.width.toFixed(3)}%;height:${box.height.toFixed(3)}%"><span class="analysis-live-box-label">${esc(box.label)}${box.score ? ` ${box.score}%` : ''}</span></div>`).join('');
     }
 
+    function resetAnalysisRealtimeFrames() {
+      const video = $('analysisLiveVideo');
+      if (analysisVideoFrameCallbackId && video?.cancelVideoFrameCallback) {
+        video.cancelVideoFrameCallback(analysisVideoFrameCallbackId);
+      }
+      analysisVideoFrameCallbackId = 0;
+      analysisRealtimeFrames = [];
+      analysisRealtimeDetection = null;
+    }
+
+    function scheduleAnalysisFrameAlignment() {
+      const video = $('analysisLiveVideo');
+      if (!video?.requestVideoFrameCallback || analysisVideoFrameCallbackId) return;
+      const renderFrame = (_now, metadata) => {
+        analysisVideoFrameCallbackId = 0;
+        const mediaTime = Number(metadata?.mediaTime);
+        if (Number.isFinite(mediaTime)) {
+          const tolerance = 0.12;
+          while (analysisRealtimeFrames.length && analysisRealtimeFrames[0].mediaTime < mediaTime - tolerance) {
+            analysisRealtimeFrames.shift();
+          }
+          const candidate = analysisRealtimeFrames[0];
+          if (candidate && Math.abs(candidate.mediaTime - mediaTime) <= tolerance) {
+            analysisRealtimeDetection = candidate.event;
+            analysisRealtimeFrames.shift();
+            renderAnalysisLiveOverlay(analysisRealtimeDetection);
+          } else if (analysisRealtimeDetection && analysisRealtimeDetection.mediaTime < mediaTime - tolerance) {
+            analysisRealtimeDetection = null;
+            const selected = state.intelligenceEvents.find(event => event.id === analysisSelectedEventId) || null;
+            renderAnalysisLiveOverlay(selected);
+          }
+        }
+        if (state.currentView === 'analysis' && analysisLiveWebrtcSession) {
+          analysisVideoFrameCallbackId = video.requestVideoFrameCallback(renderFrame);
+        }
+      };
+      analysisVideoFrameCallbackId = video.requestVideoFrameCallback(renderFrame);
+    }
+
+    async function readAnalysisDataMessage(data) {
+      if (typeof data === 'string') return data;
+      if (data instanceof Blob) return data.text();
+      if (data instanceof ArrayBuffer) return new TextDecoder().decode(data);
+      if (ArrayBuffer.isView(data)) return new TextDecoder().decode(data);
+      return '';
+    }
+
+    async function queueAnalysisRealtimeFrame(data) {
+      const text = await readAnalysisDataMessage(data);
+      const first = text.indexOf('{');
+      const last = text.lastIndexOf('}');
+      if (first < 0 || last <= first) return;
+      let payload;
+      try { payload = JSON.parse(text.slice(first, last + 1)); } catch (err) { return; }
+      if (!payload || typeof payload !== 'object') return;
+      if (payload.deviceId && payload.deviceId !== state.analysisLiveDeviceId) return;
+      const mediaTime = Number(payload.mediaTime ?? payload.videoTime ?? payload.pts);
+      if (!Number.isFinite(mediaTime)) return;
+      const event = {
+        ...payload,
+        mediaTime,
+        boxes: Array.isArray(payload.boxes) ? payload.boxes : (Array.isArray(payload.detections) ? payload.detections : payload.objects),
+        frameWidth: Number(payload.frameWidth || payload.videoWidth || 0),
+        frameHeight: Number(payload.frameHeight || payload.videoHeight || 0)
+      };
+      analysisRealtimeFrames.push({ mediaTime, event });
+      analysisRealtimeFrames.sort((left, right) => left.mediaTime - right.mediaTime);
+      if (analysisRealtimeFrames.length > 120) analysisRealtimeFrames.splice(0, analysisRealtimeFrames.length - 120);
+      if (!$('analysisLiveVideo')?.requestVideoFrameCallback) {
+        analysisRealtimeDetection = event;
+        renderAnalysisLiveOverlay(event);
+      }
+    }
+
+    function attachAnalysisDataChannel(channel) {
+      channel.binaryType = 'arraybuffer';
+      channel.onmessage = event => { queueAnalysisRealtimeFrame(event.data); };
+    }
+
+    function closeAnalysisLiveWebrtc() {
+      if (!analysisLiveWebrtcSession) return;
+      const session = analysisLiveWebrtcSession;
+      analysisLiveWebrtcSession = null;
+      if (session.resourceUrl) fetch(session.resourceUrl, { method: 'DELETE' }).catch(() => {});
+      session.pc?.getSenders().forEach(sender => sender.track?.stop());
+      session.pc?.close();
+      const video = $('analysisLiveVideo');
+      if (video?.srcObject) {
+        video.srcObject.getTracks().forEach(track => track.stop());
+        video.srcObject = null;
+      }
+    }
+
+    async function startAnalysisWebrtcPreview(pageUrl, requestId) {
+      if (!window.RTCPeerConnection) throw new Error('当前浏览器不支持 WebRTC');
+      closeAnalysisLiveWebrtc();
+      const whepUrl = toWhepUrl(pageUrl);
+      const pc = new RTCPeerConnection();
+      analysisLiveWebrtcSession = { pc, resourceUrl: '' };
+      const metadataChannel = pc.createDataChannel('vms-analysis', { ordered: false, maxRetransmits: 0 });
+      attachAnalysisDataChannel(metadataChannel);
+      pc.addTransceiver('video', { direction: 'recvonly' });
+      pc.addTransceiver('audio', { direction: 'recvonly' });
+      pc.ondatachannel = event => attachAnalysisDataChannel(event.channel);
+      let resolveTrack;
+      let rejectTrack;
+      const trackReady = new Promise((resolve, reject) => { resolveTrack = resolve; rejectTrack = reject; });
+      const trackTimer = window.setTimeout(() => rejectTrack(new Error('WHEP 未收到视频轨')), 6000);
+      pc.ontrack = event => {
+        if (requestId !== analysisLivePreviewRequestId) return;
+        const video = $('analysisLiveVideo');
+        const stream = event.streams?.[0] || new MediaStream([event.track]);
+        if (video.srcObject !== stream) video.srcObject = stream;
+        video.play().catch(() => {});
+        setAnalysisLiveMessage('');
+        scheduleAnalysisFrameAlignment();
+        window.clearTimeout(trackTimer);
+        resolveTrack();
+      };
+      try {
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        await waitIceGatheringComplete(pc);
+        const response = await fetch(whepUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/sdp', 'Accept': 'application/sdp' },
+          body: pc.localDescription.sdp
+        });
+        if (!response.ok) throw new Error(`WHEP ${response.status} ${response.statusText}`);
+        const location = response.headers.get('Location');
+        if (analysisLiveWebrtcSession && location) {
+          analysisLiveWebrtcSession.resourceUrl = new URL(location, whepUrl).href;
+        }
+        await pc.setRemoteDescription({ type: 'answer', sdp: await response.text() });
+        await trackReady;
+      } catch (err) {
+        window.clearTimeout(trackTimer);
+        throw err;
+      }
+    }
+
     function stopAnalysisLivePreview() {
       analysisLivePreviewRequestId += 1;
       analysisLivePreviewDeviceId = '';
+      resetAnalysisRealtimeFrames();
+      closeAnalysisLiveWebrtc();
       if (analysisLiveHls) { analysisLiveHls.destroy(); analysisLiveHls = null; }
       const video = $('analysisLiveVideo');
       if (!video) return;
@@ -3706,11 +4677,13 @@ std::string_view embeddedIndexHtml() {
       if (state.currentView !== 'analysis') return;
       if (!deviceId) {
         stopAnalysisLivePreview();
-        setAnalysisLiveMessage('暂无接入相机，请先添加视频设备');
+        setAnalysisLiveMessage('暂无接入相机，请先添加设备');
         return;
       }
       if (!force && analysisLivePreviewDeviceId === deviceId) return;
       const requestId = ++analysisLivePreviewRequestId;
+      resetAnalysisRealtimeFrames();
+      closeAnalysisLiveWebrtc();
       if (analysisLiveHls) { analysisLiveHls.destroy(); analysisLiveHls = null; }
       const video = $('analysisLiveVideo');
       if (!video) return;
@@ -3721,11 +4694,47 @@ std::string_view embeddedIndexHtml() {
       setAnalysisLiveMessage('正在加载相机实况...');
       try {
         const stream = await api(`/api/devices/${encodeURIComponent(deviceId)}/play`, { method: 'POST' });
-        const hlsUrl = outputUrls(stream).hls;
+        const urls = outputUrls(stream);
+        const hlsUrl = urls.hls;
         if (requestId !== analysisLivePreviewRequestId || state.currentView !== 'analysis') return;
+        let webrtcError = '';
+        if (urls.webrtc) {
+          try {
+            setAnalysisLiveMessage('正在建立 WebRTC 实况...');
+            await startAnalysisWebrtcPreview(urls.webrtc, requestId);
+            return;
+          } catch (err) {
+            closeAnalysisLiveWebrtc();
+            webrtcError = err.message || 'WebRTC 建立失败';
+          }
+        }
         if (!hlsUrl) {
           analysisLivePreviewDeviceId = '';
-          setAnalysisLiveMessage('当前相机未提供 HLS 实况地址');
+          setAnalysisLiveMessage(webrtcError ? `WebRTC 实况失败：${webrtcError}` : '当前相机未提供 HLS 实况地址');
+          return;
+        }
+        await loadScript('https://cdn.jsdelivr.net/npm/hls.js@latest', 'Hls');
+        if (requestId !== analysisLivePreviewRequestId) return;
+        if (window.Hls && window.Hls.isSupported()) {
+          const Hls = window.Hls;
+          analysisLiveHls = new Hls({ lowLatencyMode: true, liveSyncDurationCount: 3, enableWorker: true });
+          analysisLiveHls.loadSource(hlsUrl);
+          analysisLiveHls.attachMedia(video);
+          analysisLiveHls.on(Hls.Events.MANIFEST_PARSED, () => {
+            if (requestId === analysisLivePreviewRequestId) {
+              video.play().catch(() => {});
+              setAnalysisLiveMessage('');
+            }
+          });
+          analysisLiveHls.on(Hls.Events.ERROR, (_event, data) => {
+            if (!data.fatal || requestId !== analysisLivePreviewRequestId) return;
+            if (data.type === Hls.ErrorTypes.NETWORK_ERROR) analysisLiveHls.startLoad();
+            else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) analysisLiveHls.recoverMediaError();
+            else {
+              analysisLivePreviewDeviceId = '';
+              setAnalysisLiveMessage('实况流不可用，请检查相机或取流服务');
+            }
+          });
           return;
         }
         if (video.canPlayType('application/vnd.apple.mpegurl')) {
@@ -3734,30 +4743,7 @@ std::string_view embeddedIndexHtml() {
           setAnalysisLiveMessage('');
           return;
         }
-        await loadScript('https://cdn.jsdelivr.net/npm/hls.js@latest', 'Hls');
-        if (requestId !== analysisLivePreviewRequestId || !window.Hls || !window.Hls.isSupported()) {
-          if (!window.Hls || !window.Hls.isSupported()) setAnalysisLiveMessage('当前浏览器不支持嵌入式 HLS 实况');
-          return;
-        }
-        const Hls = window.Hls;
-        analysisLiveHls = new Hls({ lowLatencyMode: true, liveSyncDurationCount: 3, enableWorker: true });
-        analysisLiveHls.loadSource(hlsUrl);
-        analysisLiveHls.attachMedia(video);
-        analysisLiveHls.on(Hls.Events.MANIFEST_PARSED, () => {
-          if (requestId === analysisLivePreviewRequestId) {
-            video.play().catch(() => {});
-            setAnalysisLiveMessage('');
-          }
-        });
-        analysisLiveHls.on(Hls.Events.ERROR, (_event, data) => {
-          if (!data.fatal || requestId !== analysisLivePreviewRequestId) return;
-          if (data.type === Hls.ErrorTypes.NETWORK_ERROR) analysisLiveHls.startLoad();
-          else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) analysisLiveHls.recoverMediaError();
-          else {
-            analysisLivePreviewDeviceId = '';
-            setAnalysisLiveMessage('实况流不可用，请检查相机或取流服务');
-          }
-        });
+        setAnalysisLiveMessage('当前浏览器不支持嵌入式 HLS 实况');
       } catch (err) {
         if (requestId !== analysisLivePreviewRequestId) return;
         analysisLivePreviewDeviceId = '';
@@ -3765,20 +4751,45 @@ std::string_view embeddedIndexHtml() {
       }
     }
 
+    function analysisAlarmCardId(event) {
+      const time = new Date(Number(event?.time) * 1000);
+      if (Number.isNaN(time.getTime())) return String(event?.id || '报警记录');
+      const pad = value => String(value).padStart(2, '0');
+      return `${time.getFullYear()}${pad(time.getMonth() + 1)}${pad(time.getDate())}${pad(time.getHours())}${pad(time.getMinutes())}${pad(time.getSeconds())}`;
+    }
+
+    function analysisAlarmCardImage(url, label, className) {
+      const fallback = `<span class="analysis-alarm-card-empty ${url ? 'hidden' : ''}">未提供${esc(label)}</span>`;
+      const image = url
+        ? `<img src="${attr(url)}" alt="${attr(label)}" loading="lazy" onerror="this.classList.add('hidden');this.nextElementSibling.classList.remove('hidden')">`
+        : '';
+      return `<figure class="${className}">${image}${fallback}<figcaption>${esc(label)}</figcaption></figure>`;
+    }
+
+    function renderAnalysisLiveEvidence(cameraEvents, selectedEvent) {
+      if (!cameraEvents.length) return '<div class="empty">当前设备暂无报警与证据链记录</div>';
+      const orderedEvents = cameraEvents.slice().sort((left, right) => Number(right.time) - Number(left.time));
+      return `<div class="analysis-alarm-feed">${orderedEvents.map(event => {
+        const lifecycle = monitorEventStatus(event);
+        const triggerUrl = event.triggerSnapshotUrl || event.snapshotUrl || event.triggerCropUrl || '';
+        const recoveryUrl = event.recoverySnapshotUrl || event.recoveryCropUrl || '';
+        const recoveryLabel = lifecycle === 'recovered' ? '已恢复' : '恢复图';
+        const imageAction = triggerUrl
+          ? `<a class="analysis-alarm-card-action secondary" data-analysis-live-image href="${attr(triggerUrl)}" target="_blank" rel="noreferrer">查看大图</a>`
+          : '<span class="analysis-alarm-card-action muted">暂无大图</span>';
+        return `<article class="analysis-alarm-card ${event.id === selectedEvent?.id ? 'active' : ''}" data-analysis-live-event="${attr(event.id)}" role="button" tabindex="0" aria-label="查看报警详情"><div class="analysis-alarm-card-head"><b>${esc(analysisAlarmCardId(event))}</b><span class="analysis-alarm-card-status ${lifecycle === 'recovered' ? 'recovered' : ''}">${lifecycle === 'recovered' ? '已恢复' : '触发中'}</span></div><div class="analysis-alarm-card-meta"><span>类型：${esc(analysisTypeLabel(event.type))}</span><span>时间：${fmtTime(event.time)}</span></div><div class="analysis-alarm-card-media">${analysisAlarmCardImage(triggerUrl, '触发时', 'triggered')}${analysisAlarmCardImage(recoveryUrl, recoveryLabel, lifecycle === 'recovered' ? 'recovered' : '')}</div><div class="analysis-alarm-card-actions"><button class="analysis-alarm-card-action" data-analysis-live-event="${attr(event.id)}" type="button">查看详情</button>${imageAction}</div></article>`;
+      }).join('')}</div>`;
+    }
+
     function renderAnalysisLive() {
       const selectedId = ensureAnalysisLiveDevice();
       const plansByDevice = new Map(state.intelligence.plans.map(plan => [plan.deviceId, plan]));
-      const devices = state.devices;
+      const devices = analysisDeployedDevices();
       const allEvents = state.intelligenceEvents;
       const cameraEvents = allEvents.filter(event => event.deviceId === selectedId);
       const triggeredEvents = cameraEvents.filter(event => monitorEventStatus(event) === 'triggered');
       const selectedEvent = cameraEvents.find(event => event.id === analysisSelectedEventId) || triggeredEvents[0] || cameraEvents[0] || null;
       if (selectedEvent && analysisSelectedEventId !== selectedEvent.id) analysisSelectedEventId = selectedEvent.id;
-      const pending = allEvents.filter(event => !analysisEventAcknowledgement(event)).length;
-      $('analysisCameraCount').textContent = devices.length;
-      $('analysisLiveCount').textContent = triggeredEvents.length;
-      $('analysisPendingCount').textContent = pending;
-      $('analysisHistoryCount').textContent = allEvents.length;
       $('analysisCameraTotal').textContent = `${devices.length} 台`;
       $('analysisCameraTree').innerHTML = devices.length ? devices.map(device => {
         const plan = plansByDevice.get(device.deviceId);
@@ -3788,25 +4799,13 @@ std::string_view embeddedIndexHtml() {
       }).join('') : '<div class="empty">暂无接入相机</div>';
       const selectedDevice = devices.find(device => device.deviceId === selectedId);
       $('analysisLiveStage').dataset.camera = selectedDevice ? (selectedDevice.name || selectedDevice.deviceId) : '请选择相机';
+      $('analysisLiveMedia').dataset.camera = selectedDevice ? (selectedDevice.name || selectedDevice.deviceId) : '请选择相机';
       $('analysisLiveTitle').textContent = selectedDevice ? `${selectedDevice.name || selectedDevice.deviceId} 实况` : '实况监测';
       $('analysisShowBoxes').checked = state.analysisShowBoxes;
-      $('analysisLiveAlarmCount').textContent = `${triggeredEvents.length} 条`;
       $('analysisLiveEvidenceState').textContent = `SHA-256 · ${cameraEvents.length} 条`;
       renderAnalysisLiveOverlay(selectedEvent);
-      if (!cameraEvents.length) {
-        $('analysisLiveList').innerHTML = '<div class="empty">当前相机暂无报警记录</div>';
-        $('analysisLiveDetail').innerHTML = '<div class="empty">暂无当前相机的证据链记录</div>';
-      } else if (!triggeredEvents.length) {
-        $('analysisLiveList').innerHTML = '<div class="empty">当前相机没有触发中的智能报警</div>';
-        $('analysisLiveDetail').innerHTML = analysisEventHtml(selectedEvent);
-      } else {
-        $('analysisLiveList').innerHTML = triggeredEvents.map(event => {
-          const acknowledged = analysisEventAcknowledgement(event);
-          return `<button class="analysis-live-item ${event.id === analysisSelectedEventId ? 'active' : ''} ${event.level === '紧急' ? 'critical' : ''}" data-analysis-live-event="${attr(event.id)}" type="button"><span class="analysis-live-dot"></span><span class="analysis-live-main"><b>${esc(analysisTypeLabel(event.type))} · ${esc(event.description || '智能报警')}</b><small>${acknowledged ? '已确认' : '待确认'} · ${Number(event.confidence) || 0}%</small></span><span class="analysis-live-time">${fmtTime(event.time)}</span></button>`;
-        }).join('');
-        $('analysisLiveDetail').innerHTML = analysisEventHtml(selectedEvent);
-      }
-      if (!selectedDevice) setAnalysisLiveMessage('请选择相机开始实时分析');
+      $('analysisLiveDetail').innerHTML = renderAnalysisLiveEvidence(cameraEvents, selectedEvent);
+      if (!selectedDevice) setAnalysisLiveMessage('请选择相机开始实时监测');
       else if (!analysisLivePreviewDeviceId) loadAnalysisLivePreview(selectedId);
     }
 
@@ -3824,7 +4823,7 @@ std::string_view embeddedIndexHtml() {
       $('alarmRecordType').innerHTML = types.map(([value, label]) => `<option value="${attr(value)}">${esc(label)}</option>`).join('');
       $('alarmRecordStatus').innerHTML = analysisEventRecordStatusOptions().map(([value, label]) => `<option value="${attr(value)}">${esc(label)}</option>`).join('');
       $('alarmRecordLevel').innerHTML = analysisEventRecordLevelOptions().map(([value, label]) => `<option value="${attr(value)}">${esc(label)}</option>`).join('');
-      $('alarmRecordDevice').value = [...deviceIds].has(previous.device) ? previous.device : '';
+      $('alarmRecordDevice').value = deviceIds.has(previous.device) ? previous.device : '';
       $('alarmRecordType').value = types.some(([value]) => value === previous.type) ? previous.type : '';
       $('alarmRecordStatus').value = ['triggered', 'recovered'].includes(previous.status) ? previous.status : '';
       $('alarmRecordLevel').value = ['紧急', '重要', '提示'].includes(previous.level) ? previous.level : '';
@@ -3840,39 +4839,25 @@ std::string_view embeddedIndexHtml() {
       return state.intelligenceEvents.filter(event => (!deviceId || event.deviceId === deviceId) && (!type || event.type === type) && (!status || monitorEventStatus(event) === status) && (!level || event.level === level) && (!start || Number(event.time) >= start) && (!end || Number(event.time) <= end));
     }
 
-    function renderAlarmRecordDetail(event) {
-      const target = $('alarmRecordDetail');
-      if (!event) {
-        $('alarmRecordDetailState').textContent = 'SHA-256';
-        target.innerHTML = '<div class="empty">选择一条报警记录查看取证和链路信息</div>';
-        return;
-      }
-      $('alarmRecordDetailState').textContent = `SHA-256 · ${event.id || '-'}`;
-      target.innerHTML = analysisEventHtml(event);
-    }
-
     function renderAlarmRecords() {
       fillAlarmRecordFilters();
-      const allEvents = state.intelligenceEvents;
-      const rows = filteredAlarmRecordEvents();
-      $('alarmRecordTotalCount').textContent = allEvents.length;
-      $('alarmRecordTriggeredCount').textContent = allEvents.filter(event => monitorEventStatus(event) === 'triggered').length;
-      $('alarmRecordRecoveredCount').textContent = allEvents.filter(event => monitorEventStatus(event) === 'recovered').length;
-      $('alarmRecordPendingCount').textContent = allEvents.filter(event => !analysisEventAcknowledgement(event)).length;
+      const rows = filteredAlarmRecordEvents().slice().sort((left, right) => Number(right.time) - Number(left.time));
       $('alarmRecordTotal').textContent = `${rows.length} 条`;
       if (!rows.some(event => event.id === alarmRecordSelectedId)) alarmRecordSelectedId = rows[0]?.id || '';
+      const totalPages = Math.max(1, Math.ceil(rows.length / alarmRecordPageSize));
+      alarmRecordPage = Math.max(1, Math.min(alarmRecordPage, totalPages));
       if (!rows.length) {
         $('alarmRecordTable').innerHTML = '<div class="empty">没有符合条件的报警记录</div>';
-        renderAlarmRecordDetail(null);
+        $('alarmRecordPager').innerHTML = '<span>共 0 条</span>';
         return;
       }
-      $('alarmRecordTable').innerHTML = `<table><thead><tr><th>触发时间</th><th>相机 / 布控</th><th>事件</th><th>级别</th><th>状态</th><th>触发图</th><th>恢复图</th><th>视频记录</th><th>操作</th></tr></thead><tbody>${rows.map(event => {
-        const device = state.devices.find(item => item.deviceId === event.deviceId);
+      const pageRows = rows.slice((alarmRecordPage - 1) * alarmRecordPageSize, alarmRecordPage * alarmRecordPageSize);
+      $('alarmRecordTable').innerHTML = `<table><thead><tr><th>编号</th><th>时间</th><th>算法方案</th><th>算法类型</th><th>处理状态</th><th>操作</th></tr></thead><tbody>${pageRows.map(event => {
+        const plan = state.intelligence.plans.find(item => item.id === event.planId);
         const status = monitorEventStatus(event);
-        const acknowledged = analysisEventAcknowledgement(event);
-        return `<tr class="${event.id === alarmRecordSelectedId ? 'active-row' : ''}"><td>${fmtTime(event.time)}</td><td>${esc(device?.name || event.deviceId || '-')}<br><small>${esc(analysisPlanName(event.planId))}</small></td><td><span class="analysis-type">${esc(analysisTypeLabel(event.type))}</span><br><small>${esc(event.description || '-')} · ${Number(event.confidence) || 0}%</small></td><td>${esc(event.level || '-')}</td><td><span class="analysis-status ${status === 'recovered' ? 'armed' : 'alert'}">${status === 'recovered' ? '已恢复' : '触发中'}</span><br><small>${acknowledged ? '已确认' : '待确认'}</small></td><td>${evidenceLink(event.triggerSnapshotUrl || event.snapshotUrl || '', '查看')}</td><td>${evidenceLink(event.recoverySnapshotUrl || '', '查看')}</td><td>${evidenceLink(event.videoUrl || event.clipUrl || '', '播放')}</td><td><div class="actions"><button class="btn" data-alarm-record-event="${attr(event.id)}" type="button">详情</button>${acknowledged ? '' : `<button class="btn blue" data-alarm-record-ack="${attr(event.id)}" type="button">确认</button>`}</div></td></tr>`;
+        return `<tr class="${event.id === alarmRecordSelectedId ? 'active-row' : ''}"><td>${esc(analysisAlarmCardId(event))}</td><td>${fmtTime(event.time)}</td><td>${esc(plan?.name || event.planId || '-')}</td><td><span class="analysis-type">${esc(analysisTypeLabel(event.type))}</span></td><td><span class="analysis-status ${status === 'recovered' ? 'armed' : 'alert'}">${status === 'recovered' ? '已恢复' : '触发中'}</span></td><td><button class="btn blue" data-alarm-record-event="${attr(event.id)}" type="button">查看</button></td></tr>`;
       }).join('')}</tbody></table>`;
-      renderAlarmRecordDetail(rows.find(event => event.id === alarmRecordSelectedId));
+      $('alarmRecordPager').innerHTML = `<span>共 ${rows.length} 条</span><span>第 ${alarmRecordPage} / ${totalPages} 页</span><button class="btn ghost" data-alarm-record-page="prev" type="button" ${alarmRecordPage === 1 ? 'disabled' : ''}>上一页</button><button class="btn ghost" data-alarm-record-page="next" type="button" ${alarmRecordPage === totalPages ? 'disabled' : ''}>下一页</button>`;
     }
 
     function normalizeCascade(value) {
@@ -4065,12 +5050,11 @@ std::string_view embeddedIndexHtml() {
       document.title = state.config.title;
       addLog('INFO', '保存基础配置', state.config.title);
       show('基础配置已保存');
-      renderConfigRuntime();
     }
 
-    function renderConfigRuntime() {
+    function baseConfigTableHtml() {
       const cfg = { ...defaultConfig, ...state.config };
-      $('configRuntime').innerHTML = `<table><thead><tr><th>配置项</th><th>当前值</th><th>来源</th></tr></thead><tbody>
+      return `<table><thead><tr><th>配置项</th><th>当前值</th><th>来源</th></tr></thead><tbody>
         <tr><td>HTTP 端口</td><td>8080</td><td>服务配置</td></tr>
         <tr><td>SIP 服务编号</td><td>${esc(cfg.sipServerId)}</td><td>本地配置</td></tr>
         <tr><td>SIP 监听</td><td>${esc(cfg.sipIp)}:${esc(cfg.sipPort)}</td><td>本地配置</td></tr>
@@ -4082,6 +5066,10 @@ std::string_view embeddedIndexHtml() {
         <tr><td>心跳超时</td><td>${esc(cfg.keepalive)} 秒</td><td>本地配置</td></tr>
         <tr><td>最大设备数</td><td>${esc(cfg.maxDevices)}</td><td>本地配置</td></tr>
       </tbody></table>`;
+    }
+
+    function renderBaseConfig() {
+      $('baseConfigTable').innerHTML = baseConfigTableHtml();
     }
 
     function renderVersion() {
@@ -4119,7 +5107,13 @@ std::string_view embeddedIndexHtml() {
         rtspUrl: $('deviceRtspUrl').value.trim()
       };
       try {
-        await api('/api/devices', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        const saved = await api('/api/devices', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        upsertDeviceState(saved);
+        state.deviceFocusId = saved.deviceId;
+        $('deviceKeyword').value = '';
+        $('typeFilter').value = '';
+        $('statusFilter').value = '';
+        renderDevices();
         show('设备已添加');
         addLog('INFO', '添加设备', `${payload.deviceId} ${protocol.toUpperCase()}`);
         event.target.reset();
@@ -4145,6 +5139,9 @@ std::string_view embeddedIndexHtml() {
     $('clearSearch').addEventListener('click', () => { $('deviceKeyword').value = ''; renderDevices(); });
     $('backFromDevices').addEventListener('click', () => setView('overview'));
     $('backToDevices').addEventListener('click', () => setView('devices'));
+    $('deviceDetailDelete').addEventListener('click', () => {
+      if (state.detailDeviceId) deleteDevice(state.detailDeviceId);
+    });
     $('deviceTable').addEventListener('click', event => {
       const btn = event.target.closest('[data-action]');
       if (!btn) return;
@@ -4397,6 +5394,137 @@ std::string_view embeddedIndexHtml() {
       });
       await saveIntelligence();
     });
+    $('pipelineSelect').addEventListener('change', event => {
+      pipelineEditor.pipelineId = event.target.value;
+      pipelineEditor.nodeId = currentPipeline()?.nodes[0]?.id || '';
+      renderPipelineConfiguration();
+    });
+    $('pipelineCreate').addEventListener('click', () => {
+      const pipeline = createPipeline('person');
+      state.intelligence.pipelines.push(pipeline);
+      openPipelineEditor(pipeline.id);
+    });
+    $('pipelineDelete').addEventListener('click', () => {
+      const pipeline = currentPipeline();
+      if (!pipeline) return;
+      removePipeline(pipeline.id);
+    });
+    $('pipelineTable').addEventListener('click', event => {
+      const button = event.target.closest('[data-pipeline-manage]');
+      if (!button) return;
+      const pipeline = state.intelligence.pipelines.find(item => item.id === button.dataset.id);
+      if (!pipeline) return;
+      if (button.dataset.pipelineManage === 'edit') {
+        openPipelineEditor(pipeline.id);
+      }
+      if (button.dataset.pipelineManage === 'delete') removePipeline(pipeline.id);
+    });
+    $('pipelineSave').addEventListener('click', async () => {
+      if (!state.intelligence.pipelines.length) { show('请先新建至少一个 Pipeline'); return; }
+      if (await saveIntelligence()) {
+        addLog('INFO', '保存智能 Pipeline 配置', `${state.intelligence.pipelines.length} 条 Pipeline`);
+        show('智能 Pipeline 配置已保存');
+        closePipelineEditor();
+      }
+    });
+    $('pipelineEditorClose').addEventListener('click', closePipelineEditor);
+    $('pipelineName').addEventListener('change', event => {
+      const pipeline = currentPipeline();
+      if (!pipeline) return;
+      pipeline.name = event.target.value.trim() || pipeline.name;
+      renderPipelineConfiguration();
+    });
+    $('pipelineType').addEventListener('change', event => {
+      const pipeline = currentPipeline();
+      if (!pipeline) return;
+      const previousType = pipeline.type;
+      pipeline.type = event.target.value;
+      pipeline.nodes.forEach(node => { if (node.type === previousType) node.type = pipeline.type; });
+      renderPipelineConfiguration();
+    });
+    $('pipelineEnabled').addEventListener('change', event => {
+      const pipeline = currentPipeline();
+      if (!pipeline) return;
+      pipeline.enabled = event.target.value === '1';
+      renderPipelineConfiguration();
+    });
+    $('pipelineNodeName').addEventListener('change', event => {
+      const node = currentPipelineNode();
+      if (!node) return;
+      node.name = event.target.value.trim() || node.name;
+      renderPipelineCanvas();
+    });
+    $('pipelineNodeKind').addEventListener('change', event => {
+      const node = currentPipelineNode();
+      if (!node) return;
+      node.kind = event.target.value;
+      renderPipelineCanvas();
+    });
+    $('pipelineNodeType').addEventListener('change', event => {
+      const node = currentPipelineNode();
+      if (!node) return;
+      node.type = event.target.value;
+      renderPipelineCanvas();
+    });
+    $('pipelineNodeModelDir').addEventListener('change', event => {
+      const node = currentPipelineNode();
+      if (!node) return;
+      node.modelDir = event.target.value.trim();
+      renderPipelineCanvas();
+    });
+    $('pipelineNodeDelete').addEventListener('click', () => {
+      const pipeline = currentPipeline();
+      const node = currentPipelineNode(pipeline);
+      if (!pipeline || !node) return;
+      pipeline.nodes = pipeline.nodes.filter(item => item.id !== node.id);
+      pipeline.edges = pipeline.edges.filter(edge => edge.from !== node.id && edge.to !== node.id);
+      pipelineEditor.nodeId = pipeline.nodes[0]?.id || '';
+      renderPipelineConfiguration();
+    });
+    document.querySelectorAll('[data-pipeline-node]').forEach(button => {
+      button.addEventListener('click', () => {
+        const pipeline = currentPipeline();
+        if (!pipeline) { show('请先新建 Pipeline'); return; }
+        const node = createPipelineNode(button.dataset.pipelineNode, pipeline.type, pipeline.nodes.length);
+        node.x = Math.min(76, 7 + (pipeline.nodes.length % 4) * 21);
+        node.y = Math.min(80, 12 + Math.floor(pipeline.nodes.length / 4) * 28);
+        const previous = pipeline.nodes[pipeline.nodes.length - 1];
+        pipeline.nodes.push(node);
+        if (previous) pipeline.edges.push({ from: previous.id, to: node.id });
+        pipelineEditor.nodeId = node.id;
+        renderPipelineConfiguration();
+      });
+    });
+    $('pipelineCanvas').addEventListener('pointerdown', event => {
+      const element = event.target.closest('[data-pipeline-node-id]');
+      if (!element) return;
+      const pipeline = currentPipeline();
+      const node = pipeline?.nodes.find(item => item.id === element.dataset.pipelineNodeId);
+      if (!node) return;
+      pipelineEditor.nodeId = node.id;
+      pipelineEditor.dragging = { nodeId: node.id, pointerId: event.pointerId };
+      element.setPointerCapture?.(event.pointerId);
+      $('pipelineCanvas').querySelectorAll('.pipeline-node').forEach(item => item.classList.toggle('selected', item.dataset.pipelineNodeId === node.id));
+      syncPipelineSettings();
+      event.preventDefault();
+    });
+    $('pipelineCanvas').addEventListener('pointermove', event => {
+      const dragging = pipelineEditor.dragging;
+      if (!dragging || dragging.pointerId !== event.pointerId) return;
+      const pipeline = currentPipeline();
+      const node = pipeline?.nodes.find(item => item.id === dragging.nodeId);
+      if (!node) return;
+      const canvas = $('pipelineCanvas');
+      const rect = canvas.getBoundingClientRect();
+      node.x = Math.round(Math.max(0, Math.min(76, (event.clientX - rect.left) / rect.width * 100 - 8)));
+      node.y = Math.round(Math.max(0, Math.min(80, (event.clientY - rect.top) / rect.height * 100 - 8)));
+      const element = canvas.querySelector(`[data-pipeline-node-id="${CSS.escape(node.id)}"]`);
+      if (element) { element.style.left = `${node.x}%`; element.style.top = `${node.y}%`; }
+      refreshPipelineFlow();
+    });
+    $('pipelineCanvas').addEventListener('pointerup', event => {
+      if (pipelineEditor.dragging?.pointerId === event.pointerId) pipelineEditor.dragging = null;
+    });
     $('analysisRuntimeStart').addEventListener('click', () => setAnalysisRuntimeEnabled(true));
     $('analysisRuntimeStop').addEventListener('click', () => setAnalysisRuntimeEnabled(false));
     $('analysisPlanAdd').addEventListener('click', () => {
@@ -4409,6 +5537,7 @@ std::string_view embeddedIndexHtml() {
     document.querySelectorAll('[data-analysis-scope]').forEach(button => {
       button.addEventListener('click', () => setAnalysisScope(button.dataset.analysisScope));
     });
+    $('analysisPlanType').addEventListener('change', () => fillAnalysisPlanPipelines());
     $('analysisPlanDevice').addEventListener('change', () => { updateAnalysisRoiCamera(); loadAnalysisRoiPreview(); });
     $('analysisBatchDevicePicker').addEventListener('change', () => { updateAnalysisRoiCamera(); loadAnalysisRoiPreview(); });
     $('analysisRoiDraw').addEventListener('click', () => {
@@ -4466,6 +5595,7 @@ std::string_view embeddedIndexHtml() {
       if (!baseName) { show('请输入方案名称'); return; }
       const basePlan = {
         type: $('analysisPlanType').value,
+        pipelineId: $('analysisPlanPipeline').value,
         zone: $('analysisPlanZone').value.trim(),
         targetTypes,
         confidence: Number($('analysisPlanConfidence').value),
@@ -4481,6 +5611,13 @@ std::string_view embeddedIndexHtml() {
         postSeconds: Number($('analysisPlanPost').value),
         updatedAt: Date.now()
       };
+      if (basePlan.pipelineId) {
+        const pipeline = state.intelligence.pipelines.find(item => item.id === basePlan.pipelineId);
+        if (!pipeline || !pipeline.enabled || pipeline.type !== basePlan.type) {
+          show('请选择与当前分析类型匹配且已启用的 Pipeline');
+          return;
+        }
+      }
       if (wasEditing) {
         const index = state.intelligence.plans.findIndex(plan => plan.id === analysisPlanEditor.planId);
         if (index < 0) { show('方案不存在'); return; }
@@ -4532,20 +5669,32 @@ std::string_view embeddedIndexHtml() {
         return;
       }
       if (button.dataset.analysisPlan === 'start') {
+        const previous = normalizeIntelligence(state.intelligence);
         analysisPlanRuntimeStates.set(plan.id, 'starting');
         renderIntelligence();
         const startingPlan = state.intelligence.plans.find(item => item.id === plan.id);
         if (!startingPlan) return;
         startingPlan.running = true;
         startingPlan.updatedAt = Date.now();
+        state.intelligence.enabled = true;
         if (await saveIntelligence({ silent: true })) {
-          analysisPlanRuntimeStates.delete(plan.id);
-          renderIntelligence();
-          addLog('INFO', '启动单相机智能分析', plan.name);
-          show(`${plan.name} 智能分析已启动`);
+          try {
+            await api('/api/intelligence/runtime', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: true })
+            });
+            analysisPlanRuntimeStates.delete(plan.id);
+            renderIntelligence();
+            addLog('INFO', '启动单相机智能分析', plan.name);
+            show(`${plan.name} 智能分析已启动`);
+          } catch (err) {
+            state.intelligence = previous;
+            await saveIntelligence({ silent: true });
+            analysisPlanRuntimeStates.set(plan.id, 'failed');
+            renderIntelligence();
+            show(`${plan.name} 智能分析启动失败：${err.message}`);
+          }
         } else {
-          const failedPlan = state.intelligence.plans.find(item => item.id === plan.id);
-          if (failedPlan) failedPlan.running = false;
+          state.intelligence = previous;
           analysisPlanRuntimeStates.set(plan.id, 'failed');
           renderIntelligence();
           show(`${plan.name} 智能分析启动失败`);
@@ -4556,6 +5705,23 @@ std::string_view embeddedIndexHtml() {
         plan.updatedAt = Date.now();
         analysisPlanRuntimeStates.delete(plan.id);
         if (await saveIntelligence({ silent: true })) {
+          try {
+            const hasRunningPlan = state.intelligence.plans.some(item => item.running);
+            await api('/api/intelligence/runtime', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: hasRunningPlan })
+            });
+            if (!hasRunningPlan) {
+              state.intelligence.enabled = false;
+              await saveIntelligence({ silent: true });
+            }
+          } catch (err) {
+            const stoppedPlan = state.intelligence.plans.find(item => item.id === plan.id);
+            if (stoppedPlan) stoppedPlan.running = true;
+            await saveIntelligence({ silent: true });
+            renderIntelligence();
+            show(`${plan.name} 停止失败：${err.message}`);
+            return;
+          }
           addLog('INFO', '停止单相机智能分析', plan.name);
           show(`${plan.name} 智能分析已停止`);
         } else {
@@ -4589,7 +5755,7 @@ std::string_view embeddedIndexHtml() {
 
     $('analysisCameraTree').addEventListener('click', event => {
       const camera = event.target.closest('[data-analysis-live-device]');
-      if (!camera || camera.dataset.analysisLiveDevice === state.analysisLiveDeviceId) return;
+      if (!camera) return;
       state.analysisLiveDeviceId = camera.dataset.analysisLiveDevice;
       stopAnalysisLivePreview();
       renderAnalysisLive();
@@ -4598,22 +5764,32 @@ std::string_view embeddedIndexHtml() {
       state.analysisShowBoxes = event.target.checked;
       renderAnalysisLive();
     });
-    $('analysisLiveList').addEventListener('click', event => {
+    $('analysisLiveDetail').addEventListener('click', event => {
+      if (event.target.closest('[data-analysis-live-image]')) return;
       const detail = event.target.closest('[data-analysis-live-event]');
       if (detail) openAnalysisEvent(state.intelligenceEvents.find(record => record.id === detail.dataset.analysisLiveEvent));
     });
-    ['alarmRecordDevice', 'alarmRecordType', 'alarmRecordStatus', 'alarmRecordLevel', 'alarmRecordStart', 'alarmRecordEnd'].forEach(id => {
-      $(id).addEventListener('change', renderAlarmRecords);
+    $('analysisLiveDetail').addEventListener('keydown', event => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      if (event.target.closest('[data-analysis-live-image]')) return;
+      const detail = event.target.closest('[data-analysis-live-event]');
+      if (!detail) return;
+      event.preventDefault();
+      openAnalysisEvent(state.intelligenceEvents.find(record => record.id === detail.dataset.analysisLiveEvent));
     });
-    $('alarmRecordRefresh').addEventListener('click', () => loadIntelligence());
+    ['alarmRecordDevice', 'alarmRecordType', 'alarmRecordStatus', 'alarmRecordLevel', 'alarmRecordStart', 'alarmRecordEnd'].forEach(id => {
+      $(id).addEventListener('change', () => { alarmRecordPage = 1; renderAlarmRecords(); });
+    });
+    $('alarmRecordRefresh').addEventListener('click', () => { alarmRecordPage = 1; loadIntelligence(); });
     $('alarmRecordTable').addEventListener('click', event => {
       const detail = event.target.closest('[data-alarm-record-event]');
-      const acknowledge = event.target.closest('[data-alarm-record-ack]');
-      if (detail) {
-        alarmRecordSelectedId = detail.dataset.alarmRecordEvent;
-        renderAlarmRecords();
-      }
-      if (acknowledge) acknowledgeAnalysisEvent(acknowledge.dataset.alarmRecordAck);
+      if (detail) openAnalysisEvent(state.intelligenceEvents.find(record => record.id === detail.dataset.alarmRecordEvent));
+    });
+    $('alarmRecordPager').addEventListener('click', event => {
+      const button = event.target.closest('[data-alarm-record-page]');
+      if (!button || button.disabled) return;
+      alarmRecordPage += button.dataset.alarmRecordPage === 'next' ? 1 : -1;
+      renderAlarmRecords();
     });
 
     $('cascadeSave').addEventListener('click', () => saveCascadeForm());
@@ -4685,17 +5861,6 @@ std::string_view embeddedIndexHtml() {
       addLog('INFO', '导出日志', `${state.logs.length} 条`);
     });
 
-    $('configSave').addEventListener('click', saveConfigForm);
-    $('configReset').addEventListener('click', () => {
-      state.config = { ...defaultConfig };
-      saveJson('vmsLiteConfig', state.config);
-      fillConfigForm();
-      renderConfigRuntime();
-      addLog('WARN', '恢复默认配置', '基础配置');
-      show('已恢复默认配置');
-    });
-
-    fillConfigForm();
     fillCascadeForm();
     syncProtocolFields();
     renderSplit();
@@ -4703,7 +5868,7 @@ std::string_view embeddedIndexHtml() {
     renderLogs();
     renderAnalysisLive();
     renderAlarmRecords();
-    renderConfigRuntime();
+    renderBaseConfig();
     renderVersion();
     addLog('INFO', '打开控制台', 'VMS-lite');
     loadCascadeConfig();
