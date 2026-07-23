@@ -8,6 +8,7 @@
 #include <array>
 #include <cerrno>
 #include <cctype>
+#include <chrono>
 #include <cstring>
 #include <fcntl.h>
 #include <filesystem>
@@ -20,7 +21,9 @@
 #include <sstream>
 #include <sys/socket.h>
 #include <sys/wait.h>
+#include <thread>
 #include <unordered_map>
+#include <unordered_set>
 #include <unistd.h>
 #include <vector>
 
@@ -89,8 +92,25 @@ std::filesystem::path intelligenceEvidenceDirectory(const ConfigManager& config)
     return events_path.parent_path() / "intelligence_evidence";
 }
 
+std::string evidenceFileName(std::string_view url) {
+    const auto slash = url.rfind('/');
+    if (slash == std::string_view::npos || slash + 1U >= url.size()) return {};
+    const std::string file_name(url.substr(slash + 1U));
+    if (file_name.find("..") != std::string::npos || file_name.find('\\') != std::string::npos) return {};
+    return file_name;
+}
+
+std::string jsonRawArrayField(std::string_view body, std::string_view key, std::size_t max_size);
+int jsonIntField(std::string_view body, std::string_view key, int default_value);
+std::string jsonStringField(std::string_view body, std::string_view key);
+std::string jsonBoolStringField(std::string_view body, std::string_view key, const std::string& default_value);
+std::string loadIntelligenceConfig(const ConfigManager& config);
+
 std::mutex g_videopipe_process_mutex;
 std::vector<pid_t> g_videopipe_processes;
+std::mutex g_intelligence_mutex;
+std::unordered_map<std::string, std::string> g_intelligence_realtime;
+std::chrono::steady_clock::time_point g_last_intelligence_cleanup;
 
 std::vector<std::string> jsonObjectArrayItems(std::string_view array_json) {
     std::vector<std::string> items;
@@ -122,6 +142,41 @@ std::vector<std::string> jsonObjectArrayItems(std::string_view array_json) {
     return items;
 }
 
+std::string jsonPointArgument(std::string_view plan_json, std::string_view field) {
+    const auto points = jsonObjectArrayItems(jsonRawArrayField(plan_json, field, 8U * 1024U));
+    std::ostringstream encoded;
+    for (const auto& point : points) {
+        const int raw_x = jsonIntField(point, "x", -1);
+        const int raw_y = jsonIntField(point, "y", -1);
+        if (raw_x < 0 || raw_y < 0) continue;
+        const int x = std::clamp(raw_x, 0, 1000);
+        const int y = std::clamp(raw_y, 0, 563);
+        if (encoded.tellp() > 0) encoded << ';';
+        encoded << x << ',' << y;
+    }
+    return encoded.str();
+}
+
+std::string jsonRoiArgument(std::string_view plan_json) {
+    return jsonPointArgument(plan_json, "roi");
+}
+
+std::string jsonTripwireArgument(std::string_view plan_json) {
+    return jsonPointArgument(plan_json, "tripwire");
+}
+
+std::string jsonPipelineStages(std::string_view pipeline_json) {
+    const auto nodes = jsonObjectArrayItems(jsonRawArrayField(pipeline_json, "nodes", 16U * 1024U));
+    std::ostringstream stages;
+    for (const auto& node : nodes) {
+        const std::string kind = jsonStringField(node, "kind");
+        if (kind != "input" && kind != "detector" && kind != "tracker" && kind != "rule" && kind != "output") continue;
+        if (stages.tellp() > 0) stages << ',';
+        stages << kind;
+    }
+    return stages.str();
+}
+
 std::filesystem::path videopipeExecutable(const ConfigManager& config) {
     const std::string configured = config.getString("server.videopipe_runtime_path", "");
     if (!configured.empty() && std::filesystem::exists(configured)) {
@@ -147,9 +202,23 @@ void stopVideoPipeRuntime() {
     for (const pid_t pid : g_videopipe_processes) {
         if (pid <= 0) continue;
         int status = 0;
-        if (waitpid(pid, &status, 0) < 0 && errno == ECHILD) continue;
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+        while (std::chrono::steady_clock::now() < deadline) {
+            const pid_t result = waitpid(pid, &status, WNOHANG);
+            if (result == pid || (result < 0 && errno == ECHILD)) break;
+            if (result < 0 && errno != EINTR) break;
+            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+        }
+        if (waitpid(pid, &status, WNOHANG) == 0) {
+            kill(pid, SIGKILL);
+            waitpid(pid, &status, 0);
+        }
     }
     g_videopipe_processes.clear();
+    {
+        std::lock_guard<std::mutex> intelligence_lock(g_intelligence_mutex);
+        g_intelligence_realtime.clear();
+    }
 }
 
 std::string videopipeRuntimeJson(const ConfigManager& config) {
@@ -163,10 +232,27 @@ std::string videopipeRuntimeJson(const ConfigManager& config) {
             ++it;
         }
     }
+    std::string graph = "VideoPipe app_src -> detector -> app_des";
+    const std::string intelligence_config = loadIntelligenceConfig(config);
+    const auto running_plans = jsonObjectArrayItems(jsonRawArrayField(intelligence_config, "plans", 128U * 1024U));
+    const auto pipelines = jsonObjectArrayItems(jsonRawArrayField(intelligence_config, "pipelines", 128U * 1024U));
+    for (const auto& plan : running_plans) {
+        if (jsonBoolStringField(plan, "running", "0") != "1") continue;
+        const std::string pipeline_id = jsonStringField(plan, "pipelineId");
+        for (const auto& pipeline : pipelines) {
+            if (jsonStringField(pipeline, "id") != pipeline_id) continue;
+            const std::string stages = jsonPipelineStages(pipeline);
+            if (!stages.empty()) graph = "VideoPipe " + stages;
+            break;
+        }
+        break;
+    }
     std::ostringstream json;
     json << "{\"running\":" << (g_videopipe_processes.empty() ? "false" : "true")
          << ",\"count\":" << g_videopipe_processes.size()
-         << ",\"executable\":\"" << jsonEscape(videopipeExecutable(config).string()) << "\"}";
+         << ",\"executable\":\"" << jsonEscape(videopipeExecutable(config).string()) << "\""
+         << ",\"graph\":\"" << jsonEscape(graph) << "\""
+         << ",\"realtimeDetections\":true}";
     return json.str();
 }
 
@@ -476,8 +562,6 @@ bool saveCascadeConfig(const ConfigManager& app_config, const CascadeConfig& cas
 constexpr std::string_view kDefaultIntelligenceConfig =
     R"JSON({"enabled":false,"runtimePath":"","modelRoot":"","callbackToken":"","plans":[],"acknowledgements":{}})JSON";
 
-std::mutex g_intelligence_mutex;
-
 bool ensureParentDirectory(const std::filesystem::path& file_path) {
     if (!file_path.has_parent_path()) {
         return true;
@@ -598,6 +682,66 @@ std::string lastEvidenceHash(const std::filesystem::path& file_path) {
     return last.empty() ? std::string{} : jsonStringField(last, "chainHash");
 }
 
+void cleanupIntelligenceStorage(const ConfigManager& config) {
+    const auto now = std::chrono::steady_clock::now();
+    if (g_last_intelligence_cleanup.time_since_epoch().count() != 0 &&
+        now - g_last_intelligence_cleanup < std::chrono::seconds(30)) {
+        return;
+    }
+    g_last_intelligence_cleanup = now;
+
+    const auto events_path = intelligenceEventsPath(config);
+    const int retention = std::clamp(config.getInt("server.intelligence_event_retention", 2000), 100, 10000);
+    const int retention_days = std::clamp(config.getInt("server.intelligence_evidence_retention_days", 7), 1, 3650);
+    std::vector<std::string> events;
+    {
+        std::ifstream file(events_path, std::ios::binary);
+        std::string line;
+        while (std::getline(file, line)) {
+            if (line.size() <= 32768U && isLikelyJsonObject(line)) events.push_back(std::move(line));
+        }
+    }
+    if (events.size() > static_cast<std::size_t>(retention)) {
+        const auto begin = events.end() - retention;
+        const auto temp_path = events_path.string() + ".tmp";
+        std::ofstream file(temp_path, std::ios::binary | std::ios::trunc);
+        if (file) {
+            for (auto it = begin; it != events.end(); ++it) file << *it << '\n';
+            file.close();
+            if (file) {
+                std::error_code ec;
+                std::filesystem::rename(temp_path, events_path, ec);
+                if (ec) std::filesystem::remove(temp_path, ec);
+            }
+            events.erase(events.begin(), begin);
+        }
+    }
+
+    std::unordered_set<std::string> referenced;
+    for (const auto& event : events) {
+        for (const std::string_view field : {"triggerSnapshotUrl", "triggerCropUrl", "recoverySnapshotUrl", "videoUrl", "snapshotUrl", "clipUrl"}) {
+            const auto file_name = evidenceFileName(jsonStringField(event, field));
+            if (!file_name.empty()) referenced.insert(file_name);
+        }
+    }
+    const auto evidence_dir = intelligenceEvidenceDirectory(config);
+    std::error_code ec;
+    if (!std::filesystem::exists(evidence_dir, ec)) return;
+    const auto cutoff = std::filesystem::file_time_type::clock::now() - std::chrono::hours(24 * retention_days);
+    for (const auto& entry : std::filesystem::directory_iterator(evidence_dir, ec)) {
+        if (ec) break;
+        if (!entry.is_regular_file(ec)) continue;
+        const std::string file_name = entry.path().filename().string();
+        bool remove_file = referenced.find(file_name) == referenced.end();
+        std::error_code time_ec;
+        if (!remove_file && entry.last_write_time(time_ec) < cutoff && !time_ec) remove_file = true;
+        if (remove_file) {
+            std::error_code remove_ec;
+            std::filesystem::remove(entry.path(), remove_ec);
+        }
+    }
+}
+
 bool appendIntelligenceEvent(const ConfigManager& config,
                              std::string_view body,
                              std::string_view source,
@@ -631,6 +775,7 @@ bool appendIntelligenceEvent(const ConfigManager& config,
         event_status = recovery_time > 0 || !recovery_snapshot_url.empty() ? "recovered" : "triggered";
     }
     const int confidence = std::clamp(jsonIntField(body, "confidence", 0), 0, 100);
+    const int tripwire_count = std::clamp(jsonIntField(body, "tripwireCount", 0), -1000000, 1000000);
     std::string boxes = jsonRawArrayField(body, "boxes", 16U * 1024U);
     if (boxes.empty()) {
         boxes = jsonRawArrayField(body, "detections", 16U * 1024U);
@@ -654,7 +799,7 @@ bool appendIntelligenceEvent(const ConfigManager& config,
                                   plan_id + "|" + device_id + "|" + type + "|" + level + "|" +
                                   std::to_string(confidence) + "|" + description + "|" + trigger_snapshot_url + "|" +
                                   trigger_crop_url + "|" + recovery_snapshot_url + "|" + video_url + "|" + std::to_string(recovery_time) + "|" +
-                                  event_status + "|" + boxes + "|" + std::to_string(frame_width) + "|" +
+                                  event_status + "|" + std::to_string(tripwire_count) + "|" + boxes + "|" + std::to_string(frame_width) + "|" +
                                   std::to_string(frame_height) + "|" + previous_hash;
     const std::string chain_hash = sha256Hex(canonical);
 
@@ -667,6 +812,7 @@ bool appendIntelligenceEvent(const ConfigManager& config,
          << "\"type\":\"" << jsonEscape(type) << "\","
          << "\"level\":\"" << jsonEscape(level) << "\","
          << "\"confidence\":" << confidence << ','
+         << "\"tripwireCount\":" << tripwire_count << ','
          << "\"description\":\"" << jsonEscape(description) << "\","
          << "\"triggerSnapshotUrl\":\"" << jsonEscape(trigger_snapshot_url) << "\","
          << "\"triggerCropUrl\":\"" << jsonEscape(trigger_crop_url) << "\","
@@ -692,20 +838,20 @@ bool appendIntelligenceEvent(const ConfigManager& config,
         error = "failed to save intelligence event";
         return false;
     }
+    file.close();
+    cleanupIntelligenceStorage(config);
     return true;
 }
 
 std::string intelligenceEventsJson(const ConfigManager& config) {
     std::lock_guard<std::mutex> lock(g_intelligence_mutex);
+    cleanupIntelligenceStorage(config);
     std::ifstream file(intelligenceEventsPath(config), std::ios::binary);
     std::vector<std::string> events;
     std::string line;
     while (std::getline(file, line)) {
         if (line.size() <= 32768U && isLikelyJsonObject(line)) {
             events.push_back(line);
-            if (events.size() > 200U) {
-                events.erase(events.begin());
-            }
         }
     }
     std::ostringstream json;
@@ -720,42 +866,89 @@ std::string intelligenceEventsJson(const ConfigManager& config) {
     return json.str();
 }
 
+std::string intelligenceRealtimeJson() {
+    std::lock_guard<std::mutex> lock(g_intelligence_mutex);
+    std::ostringstream json;
+    json << "{\"detections\":[";
+    bool first = true;
+    for (const auto& [device_id, payload] : g_intelligence_realtime) {
+        if (!first) json << ',';
+        first = false;
+        json << payload;
+    }
+    json << "]}";
+    return json.str();
+}
+
 bool startVideoPipeRuntime(const ConfigManager& config,
                            const DeviceManager& device_manager,
                            std::string& error) {
     stopVideoPipeRuntime();
-    const std::string config_runtime_path = jsonStringField(loadIntelligenceConfig(config), "runtimePath");
+    const std::string config_json = loadIntelligenceConfig(config);
+    if (jsonBoolStringField(config_json, "enabled", "0") != "1") {
+        error = "VideoPipe 智能分析未启用";
+        return false;
+    }
+    const std::string config_runtime_path = jsonStringField(config_json, "runtimePath");
     const auto configured_executable = config_runtime_path.empty() ? videopipeExecutable(config) : std::filesystem::path(config_runtime_path);
     const auto executable = std::filesystem::exists(configured_executable) ? configured_executable : videopipeExecutable(config);
     if (executable.empty() || !std::filesystem::exists(executable)) {
         error = "VideoPipe runtime executable not found; build vms-videopipe first";
         return false;
     }
-    const std::string config_json = loadIntelligenceConfig(config);
     const auto raw_plans = jsonObjectArrayItems(jsonRawArrayField(config_json, "plans", 128U * 1024U));
     const auto devices = device_manager.listDevices();
     const std::string callback = "http://127.0.0.1:" + std::to_string(config.getInt("server.http_port", 8080)) + "/api/intelligence/videopipe/event";
     const std::string token = jsonStringField(config_json, "callbackToken");
+    const auto raw_pipelines = jsonObjectArrayItems(jsonRawArrayField(config_json, "pipelines", 128U * 1024U));
     std::vector<pid_t> started;
+    std::size_t skipped_without_pipeline = 0;
     for (const auto& raw_plan : raw_plans) {
         if (jsonBoolStringField(raw_plan, "running", "0") != "1") continue;
         const std::string device_id = jsonStringField(raw_plan, "deviceId");
         const std::string plan_id = jsonStringField(raw_plan, "id");
+        const std::string type = jsonStringField(raw_plan, "type").empty() ? "motion" : jsonStringField(raw_plan, "type");
         const auto device = std::find_if(devices.begin(), devices.end(), [&device_id](const Device& item) {
             return item.device_id == device_id;
         });
         if (device == devices.end() || device->rtsp_url.empty()) continue;
+        const std::string pipeline_id = jsonStringField(raw_plan, "pipelineId");
+        std::string pipeline_stages;
+        bool pipeline_ready = false;
+        for (const auto& raw_pipeline : raw_pipelines) {
+            if (jsonStringField(raw_pipeline, "id") != pipeline_id ||
+                jsonBoolStringField(raw_pipeline, "enabled", "0") != "1" ||
+                jsonStringField(raw_pipeline, "type") != type) continue;
+            pipeline_stages = jsonPipelineStages(raw_pipeline);
+            pipeline_ready = true;
+            break;
+        }
+        if (!pipeline_ready) {
+            ++skipped_without_pipeline;
+            continue;
+        }
         const auto pid = fork();
         if (pid < 0) {
             error = "failed to fork VideoPipe runtime";
             break;
         }
         if (pid == 0) {
-            const std::string type = jsonStringField(raw_plan, "type").empty() ? "motion" : jsonStringField(raw_plan, "type");
             const std::string confidence = std::to_string(std::clamp(jsonIntField(raw_plan, "confidence", 70), 1, 100));
+            const std::string overlap = std::to_string(std::clamp(jsonIntField(raw_plan, "regionOverlap", 20), 0, 100));
+            const std::string tracking = std::to_string(std::clamp(jsonIntField(raw_plan, "trackingFrames", 15), 0, 300));
+            const std::string cooldown = std::to_string(std::clamp(jsonIntField(raw_plan, "cooldownSeconds", 30), 0, 3600));
+            const std::string roi = type == "intrusion" ? jsonRoiArgument(raw_plan) : std::string{};
+            const std::string tripwire = type == "line-crossing" ? jsonTripwireArgument(raw_plan) : std::string{};
+            const std::string record_enabled = jsonBoolStringField(raw_plan, "recordEnabled", "0");
+            const std::string record_max = std::to_string(std::clamp(jsonIntField(raw_plan, "maxRecordSeconds", 60), 1, 60));
             execl(executable.c_str(), executable.c_str(),
                   "--device-id", device_id.c_str(), "--plan-id", plan_id.c_str(),
+                  "--pipeline-id", pipeline_id.c_str(),
+                  "--pipeline-stages", pipeline_stages.c_str(),
                   "--type", type.c_str(), "--confidence", confidence.c_str(),
+                  "--region-overlap", overlap.c_str(), "--tracking-frames", tracking.c_str(),
+                  "--cooldown", cooldown.c_str(), "--roi", roi.c_str(), "--tripwire", tripwire.c_str(),
+                  "--record-enabled", record_enabled.c_str(), "--record-max", record_max.c_str(),
                   "--url", device->rtsp_url.c_str(), "--callback", callback.c_str(),
                   "--token", token.c_str(), static_cast<char*>(nullptr));
             _exit(127);
@@ -763,7 +956,9 @@ bool startVideoPipeRuntime(const ConfigManager& config,
         started.push_back(pid);
     }
     if (started.empty()) {
-        error = error.empty() ? "没有可运行的布控方案或相机 RTSP 地址为空" : error;
+        error = error.empty()
+            ? (skipped_without_pipeline ? "没有关联已启用且类型匹配 Pipeline 的布控方案" : "没有可运行的布控方案或相机 RTSP 地址为空")
+            : error;
         return false;
     }
     {
@@ -1370,8 +1565,11 @@ void HttpServer::route(int client_fd,
         }
         std::ostringstream payload;
         payload << file.rdbuf();
-        const std::string content_type = file_name.size() >= 4 && file_name.substr(file_name.size() - 4) == ".png"
-            ? "image/png" : "image/jpeg";
+        const std::string suffix = file_name.size() >= 4 ? file_name.substr(file_name.size() - 4) : std::string{};
+        const std::string content_type = suffix == ".png" ? "image/png"
+            : suffix == ".mp4" ? "video/mp4"
+            : suffix == ".webm" ? "video/webm"
+            : suffix == ".avi" ? "video/x-msvideo" : "image/jpeg";
         sendResponse(client_fd, 200, "OK", content_type, payload.str());
         return;
     }
@@ -1469,7 +1667,7 @@ void HttpServer::route(int client_fd,
     }
 
     if (method == "POST" && path == "/api/intelligence/config") {
-        constexpr std::size_t kMaxIntelligenceConfig = 128 * 1024;
+        constexpr std::size_t kMaxIntelligenceConfig = 512 * 1024;
         if (body.size() > kMaxIntelligenceConfig || !isLikelyJsonObject(body)) {
             sendResponse(client_fd, 400, statusText(400), "application/json", errorJson("invalid intelligence config"));
             return;
@@ -1508,6 +1706,11 @@ void HttpServer::route(int client_fd,
         return;
     }
 
+    if (method == "GET" && path == "/api/intelligence/detections") {
+        sendResponse(client_fd, 200, "OK", "application/json", intelligenceRealtimeJson());
+        return;
+    }
+
     if (method == "POST" && (path == "/api/intelligence/videopipe/event" || path == "/api/intelligence/test-event")) {
         constexpr std::size_t kMaxIntelligenceEvent = 32 * 1024;
         if (body.size() > kMaxIntelligenceEvent || !isLikelyJsonObject(body)) {
@@ -1519,6 +1722,27 @@ void HttpServer::route(int client_fd,
         if (path == "/api/intelligence/videopipe/event" && !expected_token.empty() &&
             jsonStringField(body, "token") != expected_token) {
             sendResponse(client_fd, 403, statusText(403), "application/json", errorJson("invalid VideoPipe callback token"));
+            return;
+        }
+        if (jsonBoolStringField(body, "realtime", "0") == "1") {
+            const std::string device_id = jsonStringField(body, "deviceId");
+            if (device_id.empty()) {
+                sendResponse(client_fd, 400, statusText(400), "application/json", errorJson("realtime detection missing deviceId"));
+                return;
+            }
+            std::string realtime_payload = trim(body);
+            const std::string token_field = ",\"token\":\"" + jsonEscape(jsonStringField(body, "token")) + "\"";
+            const auto token_pos = realtime_payload.find(token_field);
+            if (token_pos != std::string::npos) realtime_payload.erase(token_pos, token_field.size());
+            if (!realtime_payload.empty() && realtime_payload.back() == '}') {
+                realtime_payload.pop_back();
+                const auto received_at = std::chrono::duration_cast<std::chrono::milliseconds>(
+                    std::chrono::system_clock::now().time_since_epoch()).count();
+                realtime_payload += ",\"receivedAt\":" + std::to_string(received_at) + "}";
+            }
+            std::lock_guard<std::mutex> lock(g_intelligence_mutex);
+            g_intelligence_realtime[device_id] = std::move(realtime_payload);
+            sendResponse(client_fd, 200, "OK", "application/json", "{\"code\":0}");
             return;
         }
         std::string event_json;

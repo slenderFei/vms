@@ -1292,6 +1292,20 @@ std::string_view embeddedIndexHtml() {
       z-index: 2;
       pointer-events: none;
     }
+    .analysis-live-roi {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    .analysis-live-roi polygon {
+      fill: rgba(255, 145, 77, .08);
+      stroke: #ff914d;
+      stroke-width: 4;
+      stroke-dasharray: 10 7;
+      vector-effect: non-scaling-stroke;
+    }
     .analysis-live-box {
       position: absolute;
       border: 2px solid #39c7ff;
@@ -1315,6 +1329,8 @@ std::string_view embeddedIndexHtml() {
       font-size: 12px;
       white-space: nowrap;
     }
+    .analysis-record-btn.recording { color: #fff; background: #c83f45; border-color: #c83f45; }
+    .analysis-live-count { margin-left: 10px; padding: 3px 8px; color: #0d6d5c; background: #e7f7f2; border: 1px solid #bde4d7; border-radius: 3px; font-size: 12px; }
     .analysis-live-empty {
       position: absolute;
       inset: 0;
@@ -1601,8 +1617,14 @@ std::string_view embeddedIndexHtml() {
     .roi-point { fill: #fff; stroke: #ff7d37; stroke-width: 4; vector-effect: non-scaling-stroke; }
     .roi-point-start-halo { fill: rgba(57, 199, 255, .16); stroke: #39c7ff; stroke-width: 3; vector-effect: non-scaling-stroke; }
     .roi-point-start { fill: #39c7ff; stroke: #fff; stroke-width: 4; }
+    .tripwire-line { fill: none; stroke: #ff914d; stroke-width: 6; vector-effect: non-scaling-stroke; }
+    .tripwire-arrow { fill: #ff914d; }
     .roi-toolbar { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
     .roi-summary { margin-top: 8px; color: #697988; font-size: 12px; }
+    .analysis-reference-gallery { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+    .analysis-reference-item { position: relative; width: 76px; height: 76px; overflow: hidden; border: 1px solid #cbd8df; background: #eef3f6; }
+    .analysis-reference-item img { width: 100%; height: 100%; object-fit: cover; }
+    .analysis-reference-item button { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; padding: 0; color: #fff; background: rgba(187, 52, 58, .9); border: 0; cursor: pointer; }
     .event-detail-grid {
       display: grid;
       grid-template-columns: 112px minmax(0, 1fr);
@@ -2174,7 +2196,7 @@ std::string_view embeddedIndexHtml() {
           </aside>
           <section class="analysis-live-content">
             <section class="analysis-panel">
-              <div class="analysis-panel-head"><span id="analysisLiveTitle">实况监测</span><div class="actions"><label style="display:inline-flex;align-items:center;gap:6px;color:#5b6976;font-weight:400"><input id="analysisShowBoxes" type="checkbox" checked>显示检测框</label></div></div>
+              <div class="analysis-panel-head"><span id="analysisLiveTitle">实况监测</span><span id="analysisLiveCount" class="analysis-live-count hidden"></span><div class="actions"><label style="display:inline-flex;align-items:center;gap:6px;color:#5b6976;font-weight:400"><input id="analysisShowBoxes" type="checkbox" checked>显示检测框</label><button class="btn analysis-record-btn" id="analysisRecordLive" type="button">录制</button></div></div>
               <div class="analysis-live-stage" id="analysisLiveStage" data-camera="请选择相机">
                 <div class="analysis-live-media" id="analysisLiveMedia" data-camera="请选择相机">
                   <video id="analysisLiveVideo" muted playsinline autoplay></video>
@@ -2203,7 +2225,7 @@ std::string_view embeddedIndexHtml() {
           <button class="btn blue" id="alarmRecordRefresh" type="button">刷新</button>
         </div>
         <section class="analysis-panel">
-          <div class="analysis-panel-head"><span>触发记录</span><span id="alarmRecordTotal" class="analysis-status">0 条</span></div>
+          <div class="analysis-panel-head"><span>全部报警记录</span><span id="alarmRecordTotal" class="analysis-status">0 条</span></div>
           <div class="table-wrap" id="alarmRecordTable"></div>
           <div class="pager" id="alarmRecordPager"></div>
         </section>
@@ -2419,26 +2441,28 @@ std::string_view embeddedIndexHtml() {
           <label>方案名称</label><input class="input wide-input" id="analysisPlanName" maxlength="64" placeholder="北门周界入侵" required>
           <label id="analysisSingleDeviceLabel">绑定相机</label><select class="select wide-input" id="analysisPlanDevice" required></select>
           <label id="analysisBatchDeviceLabel" class="hidden">批量相机</label><div id="analysisBatchDeviceRow" class="wide-input hidden"><div class="analysis-device-picker" id="analysisBatchDevicePicker"></div></div>
-          <label>分析类型</label><select class="select" id="analysisPlanType"><option value="person">人员检测</option><option value="vehicle">车辆检测</option><option value="intrusion">区域入侵</option><option value="line-crossing">越界检测</option><option value="parking">违停检测</option><option value="smoke-fire">烟火检测</option><option value="face">人脸检测</option></select>
           <label>智能 Pipeline</label><select class="select" id="analysisPlanPipeline"></select>
-          <label>检测对象</label><div><label style="display:inline-flex;gap:5px;align-items:center;margin-right:11px"><input id="analysisTargetPerson" type="checkbox" checked>人员</label><label style="display:inline-flex;gap:5px;align-items:center"><input id="analysisTargetVehicle" type="checkbox">车辆</label></div>
+          <label>分析类型</label><select class="select" id="analysisPlanType" disabled><option value="person">人员布控</option><option value="vehicle">车辆布控</option><option value="intrusion">周界布控</option><option value="line-crossing">绊线计数</option><option value="parking">违停检测</option><option value="smoke-fire">烟火检测</option><option value="face">人脸布控</option></select>
+          <label class="analysis-spatial-rule">检测对象</label><div class="analysis-spatial-rule"><label style="display:inline-flex;gap:5px;align-items:center;margin-right:11px"><input id="analysisTargetPerson" type="checkbox" checked>人员</label><label style="display:inline-flex;gap:5px;align-items:center"><input id="analysisTargetVehicle" type="checkbox">车辆</label></div>
           <label>置信度阈值</label><input class="input" id="analysisPlanConfidence" type="number" min="1" max="100" value="70" required>
-          <label>区域重合率</label><input class="input" id="analysisPlanOverlap" type="number" min="1" max="100" value="20" required>
+          <label class="analysis-perimeter-rule">区域重合率</label><input class="input analysis-perimeter-rule" id="analysisPlanOverlap" type="number" min="1" max="100" value="20">
           <label>跟踪维持(帧)</label><input class="input" id="analysisPlanTrackFrames" type="number" min="0" max="300" value="15">
           <label>报警冷却(秒)</label><input class="input" id="analysisPlanCooldown" type="number" min="0" max="3600" value="30">
-          <label>白名单过滤</label><div><label style="display:inline-flex;gap:5px;align-items:center"><input id="analysisPlanWhitelist" type="checkbox">启用白名单</label></div>
-          <label>白名单阈值</label><input class="input" id="analysisPlanWhitelistThreshold" type="number" min="1" max="100" value="85">
-          <label>布控区域名称</label><input class="input wide-input" id="analysisPlanZone" maxlength="64" placeholder="北门禁入区">
-          <label>ROI 防护区</label><div class="wide-input roi-editor">
+          <label class="analysis-target-rule">目标图片</label><div class="wide-input analysis-target-rule"><input id="analysisReferenceInput" type="file" accept="image/jpeg,image/png,image/webp" multiple><div class="analysis-reference-gallery" id="analysisReferenceGallery"></div></div>
+          <label class="analysis-target-rule">白名单过滤</label><div class="analysis-target-rule"><label style="display:inline-flex;gap:5px;align-items:center"><input id="analysisPlanWhitelist" type="checkbox">启用白名单</label></div>
+          <label class="analysis-target-rule">白名单阈值</label><input class="input analysis-target-rule" id="analysisPlanWhitelistThreshold" type="number" min="1" max="100" value="85">
+          <label class="analysis-perimeter-rule">布控区域名称</label><input class="input wide-input analysis-perimeter-rule" id="analysisPlanZone" maxlength="64" placeholder="北门禁入区">
+          <label class="analysis-perimeter-rule" id="analysisSpatialRuleLabel">ROI 防护区</label><div class="wide-input roi-editor analysis-perimeter-rule" id="analysisSpatialRuleEditor">
             <div class="roi-editor-head"><span>在相机画面点击创建多边形区域</span><small id="analysisRoiHint">未绘制</small></div>
             <div class="roi-stage" id="analysisRoiStage" data-camera="请选择相机"><video id="analysisRoiVideo" class="analysis-roi-video" muted playsinline autoplay></video><svg id="analysisRoiSvg" viewBox="0 0 1000 563" preserveAspectRatio="none" aria-label="ROI 区域编辑器"></svg></div>
             <div class="roi-toolbar"><button class="btn blue" id="analysisRoiDraw" type="button">绘制</button><button class="btn" id="analysisRoiClear" type="button">清空</button><button class="btn blue" id="analysisRoiSave" type="button">保存</button></div>
             <div class="roi-summary" id="analysisRoiSummary">至少绘制 3 个点；点击蓝色起点自动闭合。ROI 保存仅确认区域，保存方案后才下发至 VideoPipe。</div>
           </div>
-          <label>录像取证</label><div><label style="display:inline-flex;gap:5px;align-items:center"><input id="analysisPlanRecordEnabled" type="checkbox" checked>生成事件录像</label></div>
-          <label>最长录像(秒)</label><input class="input" id="analysisPlanRecordMax" type="number" min="1" max="1800" value="60">
-          <label>前置取证(秒)</label><input class="input" id="analysisPlanPre" type="number" min="0" max="300" value="10">
-          <label>后置取证(秒)</label><input class="input" id="analysisPlanPost" type="number" min="0" max="300" value="20">
+          <label class="analysis-tripwire-rule">绊线与方向</label><div class="wide-input roi-editor analysis-tripwire-rule"><div class="roi-editor-head"><span>依次点击起点和终点；起点侧到终点侧 +1，反向 -1</span><small>双向计数</small></div><div class="roi-stage" id="analysisTripwireStage" data-camera="请选择相机"><video id="analysisTripwireVideo" class="analysis-roi-video" muted playsinline autoplay></video><svg id="analysisTripwireSvg" viewBox="0 0 1000 563" preserveAspectRatio="none" aria-label="绊线编辑器"></svg></div><div class="roi-toolbar"><button class="btn blue" id="analysisTripwireDraw" type="button">绘制</button><button class="btn" id="analysisTripwireClear" type="button">清空</button></div><div class="roi-summary" id="analysisTripwireSummary">请绘制两个点定义绊线和正方向。</div></div>
+          <label class="analysis-evidence-video-rule">录像取证</label><div class="analysis-evidence-video-rule"><label style="display:inline-flex;gap:5px;align-items:center"><input id="analysisPlanRecordEnabled" type="checkbox" checked>生成事件录像</label></div>
+          <label class="analysis-evidence-video-rule">最长录像(秒)</label><input class="input analysis-evidence-video-rule" id="analysisPlanRecordMax" type="number" min="1" max="60" value="60">
+          <label class="analysis-evidence-video-rule">前置取证(秒)</label><input class="input analysis-evidence-video-rule" id="analysisPlanPre" type="number" min="0" max="30" value="10">
+          <label class="analysis-evidence-video-rule">后置取证(秒)</label><input class="input analysis-evidence-video-rule" id="analysisPlanPost" type="number" min="0" max="30" value="20">
         </div>
         <div class="modal-actions">
           <button class="btn ghost" data-close="analysisPlanModal" type="button">关闭</button>
@@ -2580,6 +2604,18 @@ std::string_view embeddedIndexHtml() {
     let analysisRealtimeDetection = null;
     let analysisLivePollingTimer = null;
     let analysisLivePollingInFlight = false;
+    let analysisDetectionPollingTimer = null;
+    let analysisDetectionPollingInFlight = false;
+    // Keep the realtime overlay close to the decoded frame.  The previous
+    // 370ms queue was based on a theoretical HLS delay and made WebRTC boxes
+    // visibly trail the video.  WebRTC's actual transport/decode budget is
+    // normally below one frame plus the HTTP polling interval, so use a small
+    // bounded margin and discard stale boxes instead of replaying the queue.
+    const analysisDetectionAlignmentDelayMs = 80;
+    let analysisRealtimePendingFrames = [];
+    let analysisRealtimeLastFrameIndex = -1;
+    let analysisRealtimeAppliedAt = 0;
+    let analysisLiveRecording = null;
     let alarmRecordSelectedId = '';
     let alarmRecordPage = 1;
     const alarmRecordPageSize = 15;
@@ -2589,7 +2625,7 @@ std::string_view embeddedIndexHtml() {
     let mapDrag = null;
     let mapPan = null;
     let mapSuppressClick = false;
-    let analysisPlanEditor = { mode: 'create', scope: 'single', planId: '', roi: [], drawing: false };
+    let analysisPlanEditor = { mode: 'create', scope: 'single', planId: '', roi: [], tripwire: [], referenceImages: [], drawing: false, tripwireDrawing: false };
     const analysisPlanRuntimeStates = new Map();
     let analysisSelectedEventId = '';
 
@@ -3708,8 +3744,8 @@ std::string_view embeddedIndexHtml() {
 
     function analysisTypeLabel(type) {
       const labels = {
-        person: '人员检测', vehicle: '车辆检测', intrusion: '区域入侵',
-        'line-crossing': '越界检测', parking: '违停检测', 'smoke-fire': '烟火检测', face: '人脸检测'
+        person: '人员布控', vehicle: '车辆布控', intrusion: '周界布控',
+        'line-crossing': '绊线计数', parking: '违停检测', 'smoke-fire': '烟火检测', face: '人脸布控'
       };
       return labels[type] || type || '自定义分析';
     }
@@ -3810,35 +3846,47 @@ std::string_view embeddedIndexHtml() {
       const videoUrl = event.videoUrl || event.clipUrl || '';
       const boxes = analysisEventBoxes(event);
       const lifecycle = analysisEventStatus(event);
+      const evidenceMode = analysisRuleModeForType(plan?.type || event.type);
       const lifecycleLabel = lifecycle === 'recovered'
         ? `已恢复${event.recoveryTime ? ` · ${fmtTime(event.recoveryTime)}` : ''}`
         : '触发中';
       const targets = boxes.length
         ? boxes.map(box => `${esc(box.label)}${box.score ? ` ${box.score}%` : ''}`).join('、')
         : '未提供检测目标';
-      const snapshots = [
-        analysisEventImageCard(triggerSnapshotUrl, '触发图', '', '触发时'),
-        analysisEventImageCard(recoverySnapshotUrl, '恢复图', lifecycle === 'recovered' ? 'recovered' : '', lifecycle === 'recovered' ? '已恢复' : '未恢复')
-      ].join('');
+      const targetSnapshotUrl = event.triggerCropUrl || triggerSnapshotUrl;
+      const snapshots = evidenceMode === 'target' || evidenceMode === 'tripwire'
+        ? analysisEventImageCard(targetSnapshotUrl, evidenceMode === 'tripwire' ? '经过图片' : '目标缩略图', '', '检测目标')
+        : [
+            analysisEventImageCard(triggerSnapshotUrl, '触发图', '', '触发时'),
+            analysisEventImageCard(recoverySnapshotUrl, '恢复图', lifecycle === 'recovered' ? 'recovered' : '', lifecycle === 'recovered' ? '已恢复' : '未恢复')
+          ].join('');
       const planParameters = plan
-        ? `${esc(analysisTypeLabel(plan.type))} · 置信度 >= ${Number(plan.confidence) || 0}% · 区域重合率 >= ${Number(plan.regionOverlap) || 0}%`
+        ? evidenceMode === 'target'
+          ? `${esc(analysisTypeLabel(plan.type))} · 置信度 >= ${Number(plan.confidence) || 0}% · 目标图片 ${plan.referenceImages?.length || 0} 张`
+          : evidenceMode === 'tripwire'
+            ? `${esc(analysisTypeLabel(plan.type))} · 置信度 >= ${Number(plan.confidence) || 0}% · 绊线计数 ${event.tripwireCount ?? plan.tripwireCount ?? 0}`
+            : `${esc(analysisTypeLabel(plan.type))} · 置信度 >= ${Number(plan.confidence) || 0}% · 区域重合率 >= ${Number(plan.regionOverlap) || 0}%`
         : '未关联布控方案';
       const statusMarkup = `<span class="analysis-status ${lifecycle === 'recovered' ? 'armed' : 'alert'}">${lifecycleLabel}</span>`;
       const confirmation = acknowledgement ? `已确认 · ${fmtTime(acknowledgement.time)}` : '待确认';
-      const roiEvidence = `${plan?.roi?.length >= 3 ? `${plan.roi.length} 点 ROI` : '未绑定 ROI'} · 前 ${plan?.preSeconds ?? 0}s / 后 ${plan?.postSeconds ?? 0}s`;
+      const roiEvidence = evidenceMode === 'target'
+        ? '无 ROI · 目标图片布控'
+        : evidenceMode === 'tripwire'
+        ? `绊线 ${plan?.tripwire?.length === 2 ? '已配置' : '未配置'} · 当前计数 ${event.tripwireCount ?? plan?.tripwireCount ?? 0}`
+        : `${plan?.roi?.length >= 3 ? `${plan.roi.length} 点 ROI` : '未绑定 ROI'} · 前 ${plan?.preSeconds ?? 0}s / 后 ${plan?.postSeconds ?? 0}s`;
       return `<div class="analysis-event-detail"><section class="analysis-event-section"><h3 class="analysis-event-section-title">基本信息</h3><div class="analysis-event-info-grid"><div class="analysis-event-info-item"><span>事件编号</span><b>${esc(event.id || '-')}</b></div><div class="analysis-event-info-item"><span>触发时间</span><b>${fmtTime(event.time)}</b></div><div class="analysis-event-info-item"><span>事件类型</span><b>${esc(analysisTypeLabel(event.type))}</b></div><div class="analysis-event-info-item"><span>处理状态</span><b>${statusMarkup}</b></div><div class="analysis-event-info-item"><span>确认状态</span><b>${confirmation}</b></div><div class="analysis-event-info-item"><span>恢复时间</span><b>${event.recoveryTime ? fmtTime(event.recoveryTime) : '未恢复'}</b></div><div class="analysis-event-info-item"><span>相机设备</span><b>${esc(device?.name || event.deviceId || '-')}</b></div><div class="analysis-event-info-item"><span>布控方案</span><b>${esc(plan?.name || event.planId || '-')}</b></div></div></section><section class="analysis-event-section"><h3 class="analysis-event-section-title">检测与取证</h3><div class="analysis-event-summary"><b>事件内容：</b><span class="analysis-type">${esc(analysisTypeLabel(event.type))}</span> ${esc(event.description || '-')} · ${esc(event.level || '-')} · ${Number(event.confidence) || 0}%</div><div class="analysis-event-summary"><b>检测目标：</b>${boxes.length} 个 · ${targets}<br><b>算法参数：</b>${planParameters}<br><b>ROI / 取证：</b>${roiEvidence}</div></section><section class="analysis-event-section"><h3 class="analysis-event-section-title">事件图片记录</h3><div class="analysis-event-snapshots">${snapshots}</div></section><section class="analysis-event-section"><h3 class="analysis-event-section-title">视频记录</h3>${analysisEventVideoCard(videoUrl, event.id)}</section><section class="analysis-event-section"><h3 class="analysis-event-section-title">证据链</h3><div class="event-evidence"><div>当前：<span class="evidence-hash" title="${attr(event.chainHash || '')}">${esc(event.chainHash || '-')}</span></div><div>前序：<span class="evidence-hash" title="${attr(event.prevHash || '')}">${esc(event.prevHash || '链起点')}</span></div><div style="margin-top:7px;color:#70808e;font-size:12px">来源：${esc(event.source || '-')} · SHA-256 不可篡改链</div></div></section></div>`;
     }
 
     function analysisRecordTypeOptions() {
       const known = [
         ['', '全部事件'],
-        ['person', '人员检测'],
-        ['vehicle', '车辆检测'],
-        ['intrusion', '区域入侵'],
-        ['line-crossing', '越界检测'],
+        ['person', '人员布控'],
+        ['vehicle', '车辆布控'],
+        ['intrusion', '周界布控'],
+        ['line-crossing', '绊线计数'],
         ['parking', '违停检测'],
         ['smoke-fire', '烟火检测'],
-        ['face', '人脸检测']
+        ['face', '人脸布控']
       ];
       const knownValues = new Set(known.map(item => item[0]));
       const extras = Array.from(new Set(state.intelligenceEvents.map(event => event.type).filter(type => type && !knownValues.has(type)))).sort();
@@ -3918,7 +3966,12 @@ std::string_view embeddedIndexHtml() {
         cooldownSeconds: Math.round(bounded(plan?.cooldownSeconds, 30, 0, 3600)),
         enableWhitelist: toBoolean(plan?.enableWhitelist),
         whitelistThreshold: bounded(plan?.whitelistThreshold, 85, 1, 100),
-        roi: roi(plan?.roi),
+        roi: String(plan?.type || 'person') === 'intrusion' ? roi(plan?.roi) : [],
+        tripwire: String(plan?.type || 'person') === 'line-crossing' ? roi(plan?.tripwire).slice(0, 2) : [],
+        tripwireCount: Math.round(bounded(plan?.tripwireCount, 0, -1000000, 1000000)),
+        referenceImages: Array.isArray(plan?.referenceImages) ? plan.referenceImages
+          .filter(item => typeof item === 'string' && /^data:image\/(?:jpeg|png|webp);base64,/.test(item))
+          .slice(0, 3).map(item => item.slice(0, 160000)) : [],
         recordEnabled: plan?.recordEnabled === undefined ? true : toBoolean(plan?.recordEnabled),
         maxRecordSeconds: Math.round(bounded(plan?.maxRecordSeconds, 60, 1, 1800)),
         preSeconds: Math.round(bounded(plan?.preSeconds, 0, 0, 300)),
@@ -4092,12 +4145,80 @@ std::string_view embeddedIndexHtml() {
       renderPipelineCanvas();
     }
 
+    function analysisPlanPipeline(pipelineId) {
+      return state.intelligence.pipelines.find(pipeline => pipeline.id === pipelineId) || null;
+    }
+
+    function planUsesActivePipeline(plan) {
+      const pipeline = analysisPlanPipeline(plan?.pipelineId);
+      return Boolean(pipeline && pipeline.enabled && pipeline.type === plan?.type);
+    }
+
+    function syncAnalysisPlanPipeline() {
+      const pipeline = analysisPlanPipeline($('analysisPlanPipeline').value);
+      $('analysisPlanType').value = pipeline?.type || 'person';
+      syncAnalysisRuleFields();
+    }
+
+    function analysisRuleModeForType(type) {
+      if (['person', 'face', 'vehicle'].includes(type)) return 'target';
+      if (type === 'line-crossing') return 'tripwire';
+      return 'perimeter';
+    }
+
+    function analysisRuleMode(type = $('analysisPlanType').value) {
+      return analysisRuleModeForType(type);
+    }
+
+    function syncAnalysisRuleFields() {
+      const mode = analysisRuleMode();
+      document.querySelectorAll('.analysis-target-rule').forEach(item => item.classList.toggle('hidden', mode !== 'target'));
+      document.querySelectorAll('.analysis-perimeter-rule').forEach(item => item.classList.toggle('hidden', mode !== 'perimeter'));
+      document.querySelectorAll('.analysis-tripwire-rule').forEach(item => item.classList.toggle('hidden', mode !== 'tripwire'));
+      document.querySelectorAll('.analysis-spatial-rule').forEach(item => item.classList.toggle('hidden', mode === 'target'));
+      document.querySelectorAll('.analysis-evidence-video-rule').forEach(item => item.classList.toggle('hidden', mode === 'target'));
+      if (mode === 'target') {
+        $('analysisTargetPerson').checked = ['person', 'face'].includes($('analysisPlanType').value);
+        $('analysisTargetVehicle').checked = $('analysisPlanType').value === 'vehicle';
+      }
+      renderAnalysisReferences();
+      renderAnalysisRoi();
+      renderAnalysisTripwire();
+    }
+
+    function renderAnalysisReferences() {
+      const target = $('analysisReferenceGallery');
+      if (!target) return;
+      const images = analysisPlanEditor.referenceImages || [];
+      target.innerHTML = images.length
+        ? images.map((src, index) => `<figure class="analysis-reference-item"><img src="${attr(src)}" alt="目标图片 ${index + 1}"><button data-analysis-reference-remove="${index}" type="button" title="删除图片">×</button></figure>`).join('')
+        : '<span class="notice">请添加 1-3 张目标图片</span>';
+    }
+
+    async function compressAnalysisReference(file) {
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, 256 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      return canvas.toDataURL('image/webp', .68);
+    }
+
     function fillAnalysisPlanPipelines(selectedId = '') {
-      const type = $('analysisPlanType').value;
-      const pipelines = state.intelligence.pipelines.filter(pipeline => pipeline.enabled && pipeline.type === type);
+      const pipelines = state.intelligence.pipelines.filter(pipeline => pipeline.enabled);
       const select = $('analysisPlanPipeline');
-      select.innerHTML = `<option value="">不使用 Pipeline</option>${pipelines.map(pipeline => `<option value="${attr(pipeline.id)}">${esc(pipeline.name)}</option>`).join('')}`;
-      select.value = pipelines.some(pipeline => pipeline.id === selectedId) ? selectedId : '';
+      const selectedPipelineId = pipelines.some(pipeline => pipeline.id === selectedId)
+        ? selectedId
+        : (pipelines[0]?.id || '');
+      select.disabled = !pipelines.length;
+      select.innerHTML = pipelines.length
+        ? pipelines.map(pipeline => `<option value="${attr(pipeline.id)}">${esc(pipeline.name)} · ${esc(analysisTypeLabel(pipeline.type))}</option>`).join('')
+        : '<option value="">暂无已启用 Pipeline</option>';
+      select.value = selectedPipelineId;
+      syncAnalysisPlanPipeline();
+      return Boolean(selectedPipelineId);
     }
 
     async function loadIntelligence(options = {}) {
@@ -4142,7 +4263,11 @@ std::string_view embeddedIndexHtml() {
     }
 
     async function setAnalysisRuntimeEnabled(enabled) {
-      state.intelligence = normalizeIntelligence({ ...state.intelligence, enabled });
+      const previous = normalizeIntelligence(state.intelligence);
+      const plans = enabled
+        ? state.intelligence.plans.map(plan => plan.armed && planUsesActivePipeline(plan) ? { ...plan, running: true, updatedAt: Date.now() } : { ...plan, running: false, updatedAt: Date.now() })
+        : state.intelligence.plans.map(plan => ({ ...plan, running: false, updatedAt: Date.now() }));
+      state.intelligence = normalizeIntelligence({ ...state.intelligence, enabled, plans });
       if (!await saveIntelligence({ silent: true })) return;
       try {
         await api('/api/intelligence/runtime', {
@@ -4152,8 +4277,9 @@ std::string_view embeddedIndexHtml() {
         addLog('INFO', enabled ? '启动智能分析' : '停止智能分析', 'VideoPipe 运行时');
         show(enabled ? '智能分析已启动' : '智能分析已停止');
       } catch (err) {
-        state.intelligence.enabled = false;
+        state.intelligence = previous;
         await saveIntelligence({ silent: true });
+        renderIntelligence();
         show(`VideoPipe 启动失败：${err.message}`);
       }
     }
@@ -4199,6 +4325,7 @@ std::string_view embeddedIndexHtml() {
       const deviceId = analysisEditorDeviceId();
       const device = state.devices.find(item => item.deviceId === deviceId);
       $('analysisRoiStage').dataset.camera = device ? (device.name || device.deviceId) : '请选择相机';
+      $('analysisTripwireStage').dataset.camera = device ? (device.name || device.deviceId) : '请选择相机';
     }
 
     function clearAnalysisRoiPreview() {
@@ -4207,6 +4334,10 @@ std::string_view embeddedIndexHtml() {
       video.pause();
       video.removeAttribute('src');
       video.load();
+      const tripwireVideo = $('analysisTripwireVideo');
+      tripwireVideo.pause();
+      tripwireVideo.removeAttribute('src');
+      tripwireVideo.load();
     }
 
     function stopAnalysisRoiPreview() {
@@ -4230,6 +4361,7 @@ std::string_view embeddedIndexHtml() {
     async function loadAnalysisRoiPreview(deviceId = analysisEditorDeviceId()) {
       const requestId = ++roiPreviewRequestId;
       clearAnalysisRoiPreview();
+      if (analysisRuleMode() === 'target') return;
       const device = state.devices.find(item => item.deviceId === deviceId);
       if (!device) return;
       try {
@@ -4240,7 +4372,7 @@ std::string_view embeddedIndexHtml() {
           if (requestId === roiPreviewRequestId) show('实况流启动超时，请检查相机网络或取流地址');
           return;
         }
-        const video = $('analysisRoiVideo');
+        const video = analysisRuleMode() === 'tripwire' ? $('analysisTripwireVideo') : $('analysisRoiVideo');
         await loadScript('https://cdn.jsdelivr.net/npm/hls.js@latest', 'Hls');
         if (window.Hls && window.Hls.isSupported()) {
           if (requestId !== roiPreviewRequestId) return;
@@ -4291,6 +4423,20 @@ std::string_view embeddedIndexHtml() {
       updateAnalysisRoiCamera();
     }
 
+    function renderAnalysisTripwire() {
+      const points = analysisPlanEditor.tripwire || [];
+      const line = points.length === 2
+        ? `<defs><marker id="tripwireArrow" markerWidth="12" markerHeight="12" refX="9" refY="4" orient="auto" markerUnits="strokeWidth"><path class="tripwire-arrow" d="M0,0 L0,8 L10,4 z"></path></marker></defs><line class="tripwire-line" x1="${points[0].x}" y1="${points[0].y}" x2="${points[1].x}" y2="${points[1].y}" marker-end="url(#tripwireArrow)"></line>`
+        : '';
+      const markers = points.map((point, index) => `<circle class="roi-point${index === 0 ? ' roi-point-start' : ''}" cx="${point.x}" cy="${point.y}" r="10"></circle><text x="${point.x + 14}" y="${point.y - 12}" fill="#fff" font-size="28">${index + 1}</text>`).join('');
+      $('analysisTripwireSvg').innerHTML = line + markers;
+      $('analysisTripwireSummary').textContent = points.length === 2
+        ? '绊线已配置：起点侧到终点侧经过 +1，反向经过 -1。'
+        : `已绘制 ${points.length} 点，还需 ${2 - points.length} 点。`;
+      $('analysisTripwireDraw').textContent = analysisPlanEditor.tripwireDrawing ? '绘制中' : '绘制';
+      updateAnalysisRoiCamera();
+    }
+
     function setAnalysisScope(scope) {
       const allowed = scope === 'batch' && analysisPlanEditor.mode !== 'edit' ? 'batch' : 'single';
       analysisPlanEditor.scope = allowed;
@@ -4307,13 +4453,20 @@ std::string_view embeddedIndexHtml() {
     }
 
     function openAnalysisPlanEditor(plan = null, preferredDeviceId = '') {
+      if (!state.intelligence.pipelines.some(pipeline => pipeline.enabled)) {
+        show('请先在智能配置中构建并启用 Pipeline，再进行智能布控');
+        return false;
+      }
       const editing = Boolean(plan);
       analysisPlanEditor = {
         mode: editing ? 'edit' : 'create',
         scope: 'single',
         planId: plan?.id || '',
         roi: (plan?.roi || []).map(point => ({ x: point.x, y: point.y })),
-        drawing: false
+        tripwire: (plan?.tripwire || []).map(point => ({ x: point.x, y: point.y })),
+        referenceImages: [...(plan?.referenceImages || [])],
+        drawing: false,
+        tripwireDrawing: false
       };
       $('analysisPlanModalTitle').textContent = editing ? '智能布控' : '新建智能布控';
       fillAnalysisPlanDevices(plan?.deviceId ? [plan.deviceId] : preferredDeviceId ? [preferredDeviceId] : []);
@@ -4334,8 +4487,10 @@ std::string_view embeddedIndexHtml() {
       $('analysisPlanPre').value = plan?.preSeconds ?? 10;
       $('analysisPlanPost').value = plan?.postSeconds ?? 20;
       setAnalysisScope('single');
+      syncAnalysisRuleFields();
       openModal('analysisPlanModal');
       loadAnalysisRoiPreview();
+      return true;
     }
 
     function analysisPlanName(planId) {
@@ -4396,9 +4551,11 @@ std::string_view embeddedIndexHtml() {
         const status = runtimeState === 'starting' ? '启动中' : runtimeState === 'running' ? '分析中' : runtimeState === 'failed' ? '启动失败' : '空闲';
         const statusClass = runtimeState === 'running' ? 'armed' : runtimeState === 'failed' ? 'failed' : runtimeState === 'starting' ? 'pending' : '';
         const startLabel = runtimeState === 'starting' ? '启动中' : runtimeState === 'running' ? '已启动' : '启动';
-        const startDisabled = runtimeState === 'starting' || runtimeState === 'running';
+        const pipelineReady = planUsesActivePipeline(plan);
+        const startDisabled = runtimeState === 'starting' || runtimeState === 'running' || !pipelineReady;
         const stopDisabled = runtimeState === 'starting' || !plan.running;
-        const controls = `<button class="btn blue" data-analysis-plan="deploy" data-id="${attr(plan.id)}" type="button">布控</button><button class="btn" data-analysis-plan="start" data-id="${attr(plan.id)}" type="button" ${startDisabled ? 'disabled' : ''}>${startLabel}</button><button class="btn red" data-analysis-plan="stop" data-id="${attr(plan.id)}" type="button" ${stopDisabled ? 'disabled' : ''}>停止</button>`;
+        const startHint = pipelineReady ? '' : ' title="请先点击布控选择已启用的 Pipeline"';
+        const controls = `<button class="btn blue" data-analysis-plan="deploy" data-id="${attr(plan.id)}" type="button">布控</button><button class="btn" data-analysis-plan="start" data-id="${attr(plan.id)}" type="button"${startHint} ${startDisabled ? 'disabled' : ''}>${startLabel}</button><button class="btn red" data-analysis-plan="stop" data-id="${attr(plan.id)}" type="button" ${stopDisabled ? 'disabled' : ''}>停止</button>`;
         return `<tr><td>${esc(device.name || device.deviceId)}<br><small>${esc(device.deviceId)}</small></td><td><span class="analysis-type">${esc(analysisTypeLabel(plan.type))}</span></td><td><span class="analysis-status ${statusClass}">${status}</span></td><td><div class="actions">${controls}</div></td></tr>`;
       }).join('')}</tbody></table>`;
     }
@@ -4460,8 +4617,8 @@ std::string_view embeddedIndexHtml() {
     }
 
     function startAnalysisLivePolling() {
-      if (analysisLivePollingTimer) return;
-      const poll = async () => {
+      if (!analysisLivePollingTimer) {
+        const poll = async () => {
         if (state.currentView !== 'analysis' || document.hidden || analysisLivePollingInFlight) return;
         analysisLivePollingInFlight = true;
         try {
@@ -4479,9 +4636,55 @@ std::string_view embeddedIndexHtml() {
         } finally {
           analysisLivePollingInFlight = false;
         }
-      };
-      poll();
-      analysisLivePollingTimer = window.setInterval(poll, 800);
+        };
+        poll();
+        analysisLivePollingTimer = window.setInterval(poll, 800);
+      }
+      if (!analysisDetectionPollingTimer) {
+        const pollDetection = async () => {
+          if (state.currentView !== 'analysis' || document.hidden || analysisDetectionPollingInFlight) return;
+          analysisDetectionPollingInFlight = true;
+          try {
+            const payload = await api('/api/intelligence/detections');
+            const detections = Array.isArray(payload.detections) ? payload.detections : [];
+            const current = detections.find(item => item.deviceId === state.analysisLiveDeviceId);
+            const fresh = current && Number(current.receivedAt) > 0 && Date.now() - Number(current.receivedAt) < 1000;
+            if (fresh && Number(current.frameIndex) >= 0) {
+              const frameIndex = Number(current.frameIndex);
+              if (frameIndex > analysisRealtimeLastFrameIndex) {
+                analysisRealtimeLastFrameIndex = frameIndex;
+                analysisRealtimePendingFrames = [{
+                  applyAt: Date.now() + analysisDetectionAlignmentDelayMs,
+                  event: {
+                    ...current,
+                    boxes: Array.isArray(current.boxes) ? current.boxes : [],
+                    frameWidth: Number(current.frameWidth || 0),
+                    frameHeight: Number(current.frameHeight || 0),
+                    frameIndex
+                  }
+                }];
+              }
+            }
+            const now = Date.now();
+            let due = null;
+            while (analysisRealtimePendingFrames.length && analysisRealtimePendingFrames[0].applyAt <= now) due = analysisRealtimePendingFrames.shift().event;
+            if (due) {
+              analysisRealtimeDetection = due;
+              analysisRealtimeAppliedAt = now;
+              renderAnalysisLiveOverlay(analysisRealtimeDetection);
+            } else if (analysisRealtimeDetection && analysisRealtimeAppliedAt > 0 && now - analysisRealtimeAppliedAt > 1000) {
+              analysisRealtimeDetection = null;
+              renderAnalysisLiveOverlay(null);
+            }
+          } catch (err) {
+            // Event polling remains available when the realtime channel is unavailable.
+          } finally {
+            analysisDetectionPollingInFlight = false;
+          }
+        };
+        pollDetection();
+        analysisDetectionPollingTimer = window.setInterval(pollDetection, 50);
+      }
     }
 
     function stopAnalysisLivePolling() {
@@ -4489,11 +4692,15 @@ std::string_view embeddedIndexHtml() {
         window.clearInterval(analysisLivePollingTimer);
         analysisLivePollingTimer = null;
       }
+      if (analysisDetectionPollingTimer) {
+        window.clearInterval(analysisDetectionPollingTimer);
+        analysisDetectionPollingTimer = null;
+      }
       if (state.currentView !== 'analysis') stopAnalysisLivePreview();
     }
 
     function analysisDeployedDevices() {
-      const planDeviceIds = new Set(state.intelligence.plans.map(plan => plan.deviceId).filter(Boolean));
+      const planDeviceIds = new Set(state.intelligence.plans.filter(planUsesActivePipeline).map(plan => plan.deviceId).filter(Boolean));
       return state.devices.filter(device => planDeviceIds.has(device.deviceId));
     }
 
@@ -4508,8 +4715,93 @@ std::string_view embeddedIndexHtml() {
     function renderAnalysisLiveOverlay(event) {
       const layer = $('analysisLiveOverlay');
       if (!layer) return;
+      const plan = state.intelligence.plans.find(item => item.deviceId === state.analysisLiveDeviceId && planUsesActivePipeline(item));
+      const roi = Array.isArray(plan?.roi) ? plan.roi : [];
+      const roiMarkup = roi.length >= 3
+        ? `<svg class="analysis-live-roi" viewBox="0 0 1000 563" preserveAspectRatio="none" aria-hidden="true"><polygon points="${roi.map(point => `${Number(point.x) || 0},${Number(point.y) || 0}`).join(' ')}"></polygon></svg>`
+        : '';
       const boxes = state.analysisShowBoxes && event ? analysisEventBoxes(event) : [];
-      layer.innerHTML = boxes.map(box => `<div class="analysis-live-box ${event.level === '紧急' ? 'critical' : ''}" style="left:${box.left.toFixed(3)}%;top:${box.top.toFixed(3)}%;width:${box.width.toFixed(3)}%;height:${box.height.toFixed(3)}%"><span class="analysis-live-box-label">${esc(box.label)}${box.score ? ` ${box.score}%` : ''}</span></div>`).join('');
+      layer.innerHTML = roiMarkup + boxes.map(box => `<div class="analysis-live-box ${event.level === '紧急' ? 'critical' : ''}" style="left:${box.left.toFixed(3)}%;top:${box.top.toFixed(3)}%;width:${box.width.toFixed(3)}%;height:${box.height.toFixed(3)}%"><span class="analysis-live-box-label">${esc(box.label)}${box.score ? ` ${box.score}%` : ''}</span></div>`).join('');
+    }
+
+    function drawAnalysisRecordingFrame(session) {
+      if (analysisLiveRecording !== session) return;
+      const { canvas, context, video, startedAt } = session;
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const boxes = state.analysisShowBoxes && analysisRealtimeDetection ? analysisEventBoxes(analysisRealtimeDetection) : [];
+      const lineWidth = Math.max(2, Math.round(canvas.width / 520));
+      const fontSize = Math.max(14, Math.round(canvas.width / 72));
+      context.lineWidth = lineWidth;
+      context.font = `600 ${fontSize}px sans-serif`;
+      boxes.forEach(box => {
+        const x = box.left / 100 * canvas.width;
+        const y = box.top / 100 * canvas.height;
+        const width = box.width / 100 * canvas.width;
+        const height = box.height / 100 * canvas.height;
+        const label = `${box.label}${box.score ? ` ${box.score}%` : ''}`;
+        context.strokeStyle = '#29c4ff';
+        context.strokeRect(x, y, width, height);
+        const labelWidth = context.measureText(label).width + 12;
+        context.fillStyle = 'rgba(13, 25, 33, .88)';
+        context.fillRect(x, Math.max(0, y - fontSize - 8), labelWidth, fontSize + 8);
+        context.fillStyle = '#fff';
+        context.fillText(label, x + 6, Math.max(fontSize, y - 6));
+      });
+      const seconds = Math.min(60, Math.floor((Date.now() - startedAt) / 1000));
+      $('analysisRecordLive').textContent = `停止 ${String(seconds).padStart(2, '0')}s`;
+      session.frameRequest = window.requestAnimationFrame(() => drawAnalysisRecordingFrame(session));
+    }
+
+    function stopAnalysisLiveRecording(download = true) {
+      const session = analysisLiveRecording;
+      if (!session) return;
+      analysisLiveRecording = null;
+      session.download = download;
+      window.cancelAnimationFrame(session.frameRequest);
+      window.clearTimeout(session.stopTimer);
+      if (session.recorder.state !== 'inactive') session.recorder.stop();
+      $('analysisRecordLive').classList.remove('recording');
+      $('analysisRecordLive').textContent = '录制';
+    }
+
+    function startAnalysisLiveRecording() {
+      const video = $('analysisLiveVideo');
+      if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
+        show('实况视频尚未就绪');
+        return;
+      }
+      if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
+        show('当前浏览器不支持带检测框视频录制');
+        return;
+      }
+      const mimeType = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
+        .find(type => MediaRecorder.isTypeSupported(type)) || '';
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const context = canvas.getContext('2d');
+      const recorder = new MediaRecorder(canvas.captureStream(20), mimeType ? { mimeType } : undefined);
+      const session = {
+        canvas, context, recorder, video, chunks: [], frameRequest: 0, stopTimer: 0,
+        startedAt: Date.now(), deviceId: state.analysisLiveDeviceId, download: true
+      };
+      recorder.ondataavailable = event => { if (event.data?.size) session.chunks.push(event.data); };
+      recorder.onstop = () => {
+        if (!session.download || !session.chunks.length) return;
+        const blob = new Blob(session.chunks, { type: recorder.mimeType || 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `analysis-${session.deviceId || 'camera'}-${new Date(session.startedAt).toISOString().replace(/[:.]/g, '-')}.webm`;
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        show('实况与检测框录像已下载');
+      };
+      recorder.start(1000);
+      analysisLiveRecording = session;
+      $('analysisRecordLive').classList.add('recording');
+      drawAnalysisRecordingFrame(session);
+      session.stopTimer = window.setTimeout(() => stopAnalysisLiveRecording(true), 60000);
     }
 
     function resetAnalysisRealtimeFrames() {
@@ -4519,6 +4811,9 @@ std::string_view embeddedIndexHtml() {
       }
       analysisVideoFrameCallbackId = 0;
       analysisRealtimeFrames = [];
+      analysisRealtimePendingFrames = [];
+      analysisRealtimeLastFrameIndex = -1;
+      analysisRealtimeAppliedAt = 0;
       analysisRealtimeDetection = null;
     }
 
@@ -4540,8 +4835,7 @@ std::string_view embeddedIndexHtml() {
             renderAnalysisLiveOverlay(analysisRealtimeDetection);
           } else if (analysisRealtimeDetection && analysisRealtimeDetection.mediaTime < mediaTime - tolerance) {
             analysisRealtimeDetection = null;
-            const selected = state.intelligenceEvents.find(event => event.id === analysisSelectedEventId) || null;
-            renderAnalysisLiveOverlay(selected);
+            renderAnalysisLiveOverlay(null);
           }
         }
         if (state.currentView === 'analysis' && analysisLiveWebrtcSession) {
@@ -4654,6 +4948,7 @@ std::string_view embeddedIndexHtml() {
     }
 
     function stopAnalysisLivePreview() {
+      stopAnalysisLiveRecording(true);
       analysisLivePreviewRequestId += 1;
       analysisLivePreviewDeviceId = '';
       resetAnalysisRealtimeFrames();
@@ -4717,7 +5012,13 @@ std::string_view embeddedIndexHtml() {
         if (requestId !== analysisLivePreviewRequestId) return;
         if (window.Hls && window.Hls.isSupported()) {
           const Hls = window.Hls;
-          analysisLiveHls = new Hls({ lowLatencyMode: true, liveSyncDurationCount: 3, enableWorker: true });
+          analysisLiveHls = new Hls({
+            lowLatencyMode: true,
+            liveSyncDurationCount: 1,
+            liveMaxLatencyDurationCount: 2,
+            maxLiveSyncPlaybackRate: 1.05,
+            enableWorker: true
+          });
           analysisLiveHls.loadSource(hlsUrl);
           analysisLiveHls.attachMedia(video);
           analysisLiveHls.on(Hls.Events.MANIFEST_PARSED, () => {
@@ -4768,22 +5069,27 @@ std::string_view embeddedIndexHtml() {
 
     function renderAnalysisLiveEvidence(cameraEvents, selectedEvent) {
       if (!cameraEvents.length) return '<div class="empty">当前设备暂无报警与证据链记录</div>';
-      const orderedEvents = cameraEvents.slice().sort((left, right) => Number(right.time) - Number(left.time));
+      const orderedEvents = cameraEvents.slice().sort((left, right) => Number(right.time) - Number(left.time)).slice(0, 30);
       return `<div class="analysis-alarm-feed">${orderedEvents.map(event => {
         const lifecycle = monitorEventStatus(event);
         const triggerUrl = event.triggerSnapshotUrl || event.snapshotUrl || event.triggerCropUrl || '';
+        const targetUrl = event.triggerCropUrl || triggerUrl;
         const recoveryUrl = event.recoverySnapshotUrl || event.recoveryCropUrl || '';
         const recoveryLabel = lifecycle === 'recovered' ? '已恢复' : '恢复图';
+        const evidenceMode = analysisRuleModeForType(event.type);
         const imageAction = triggerUrl
           ? `<a class="analysis-alarm-card-action secondary" data-analysis-live-image href="${attr(triggerUrl)}" target="_blank" rel="noreferrer">查看大图</a>`
           : '<span class="analysis-alarm-card-action muted">暂无大图</span>';
-        return `<article class="analysis-alarm-card ${event.id === selectedEvent?.id ? 'active' : ''}" data-analysis-live-event="${attr(event.id)}" role="button" tabindex="0" aria-label="查看报警详情"><div class="analysis-alarm-card-head"><b>${esc(analysisAlarmCardId(event))}</b><span class="analysis-alarm-card-status ${lifecycle === 'recovered' ? 'recovered' : ''}">${lifecycle === 'recovered' ? '已恢复' : '触发中'}</span></div><div class="analysis-alarm-card-meta"><span>类型：${esc(analysisTypeLabel(event.type))}</span><span>时间：${fmtTime(event.time)}</span></div><div class="analysis-alarm-card-media">${analysisAlarmCardImage(triggerUrl, '触发时', 'triggered')}${analysisAlarmCardImage(recoveryUrl, recoveryLabel, lifecycle === 'recovered' ? 'recovered' : '')}</div><div class="analysis-alarm-card-actions"><button class="analysis-alarm-card-action" data-analysis-live-event="${attr(event.id)}" type="button">查看详情</button>${imageAction}</div></article>`;
+        const media = evidenceMode === 'target' || evidenceMode === 'tripwire'
+          ? analysisAlarmCardImage(targetUrl, evidenceMode === 'tripwire' ? '经过图片' : '目标缩略图', 'triggered')
+          : `${analysisAlarmCardImage(triggerUrl, '触发时', 'triggered')}${analysisAlarmCardImage(recoveryUrl, recoveryLabel, lifecycle === 'recovered' ? 'recovered' : '')}`;
+        return `<article class="analysis-alarm-card ${event.id === selectedEvent?.id ? 'active' : ''}" data-analysis-live-event="${attr(event.id)}" role="button" tabindex="0" aria-label="查看报警详情"><div class="analysis-alarm-card-head"><b>${esc(analysisAlarmCardId(event))}</b><span class="analysis-alarm-card-status ${lifecycle === 'recovered' ? 'recovered' : ''}">${lifecycle === 'recovered' ? '已恢复' : '触发中'}</span></div><div class="analysis-alarm-card-meta"><span>类型：${esc(analysisTypeLabel(event.type))}</span><span>时间：${fmtTime(event.time)}</span></div><div class="analysis-alarm-card-media">${media}</div><div class="analysis-alarm-card-actions"><button class="analysis-alarm-card-action" data-analysis-live-event="${attr(event.id)}" type="button">查看详情</button>${imageAction}</div></article>`;
       }).join('')}</div>`;
     }
 
     function renderAnalysisLive() {
       const selectedId = ensureAnalysisLiveDevice();
-      const plansByDevice = new Map(state.intelligence.plans.map(plan => [plan.deviceId, plan]));
+      const plansByDevice = new Map(state.intelligence.plans.filter(planUsesActivePipeline).map(plan => [plan.deviceId, plan]));
       const devices = analysisDeployedDevices();
       const allEvents = state.intelligenceEvents;
       const cameraEvents = allEvents.filter(event => event.deviceId === selectedId);
@@ -4796,14 +5102,23 @@ std::string_view embeddedIndexHtml() {
         const status = analysisRuntimeLabel(plan);
         const statusClass = status === '分析中' ? 'armed' : status === '启动中' ? 'pending' : status === '启动失败' ? 'failed' : '';
         return `<button class="analysis-camera-item ${device.deviceId === selectedId ? 'active' : ''}" data-analysis-live-device="${attr(device.deviceId)}" type="button"><span class="analysis-camera-main"><b>${esc(device.name || device.deviceId)}</b><small>${esc(device.deviceId)}</small></span><span class="analysis-status ${statusClass}">${status}</span></button>`;
-      }).join('') : '<div class="empty">暂无接入相机</div>';
+      }).join('') : '<div class="empty">暂无已关联 Pipeline 的布控设备</div>';
       const selectedDevice = devices.find(device => device.deviceId === selectedId);
+      const selectedPlan = plansByDevice.get(selectedId);
+      const selectedPipeline = analysisPlanPipeline(selectedPlan?.pipelineId);
       $('analysisLiveStage').dataset.camera = selectedDevice ? (selectedDevice.name || selectedDevice.deviceId) : '请选择相机';
       $('analysisLiveMedia').dataset.camera = selectedDevice ? (selectedDevice.name || selectedDevice.deviceId) : '请选择相机';
-      $('analysisLiveTitle').textContent = selectedDevice ? `${selectedDevice.name || selectedDevice.deviceId} 实况` : '实况监测';
+      $('analysisLiveTitle').textContent = selectedDevice
+        ? `${selectedDevice.name || selectedDevice.deviceId} · ${selectedPipeline?.name || '实时分析'}`
+        : '实况监测';
+      const tripwireCount = selectedPlan?.type === 'line-crossing'
+        ? Number(analysisRealtimeDetection?.tripwireCount ?? selectedPlan.tripwireCount ?? 0)
+        : null;
+      $('analysisLiveCount').textContent = tripwireCount === null ? '' : `绊线计数 ${tripwireCount >= 0 ? '+' : ''}${tripwireCount}`;
+      $('analysisLiveCount').classList.toggle('hidden', tripwireCount === null);
       $('analysisShowBoxes').checked = state.analysisShowBoxes;
-      $('analysisLiveEvidenceState').textContent = `SHA-256 · ${cameraEvents.length} 条`;
-      renderAnalysisLiveOverlay(selectedEvent);
+      $('analysisLiveEvidenceState').textContent = `${analysisRealtimeDetection ? '实时检测' : 'SHA-256'} · ${cameraEvents.length} 条`;
+      renderAnalysisLiveOverlay(analysisRealtimeDetection);
       $('analysisLiveDetail').innerHTML = renderAnalysisLiveEvidence(cameraEvents, selectedEvent);
       if (!selectedDevice) setAnalysisLiveMessage('请选择相机开始实时监测');
       else if (!analysisLivePreviewDeviceId) loadAnalysisLivePreview(selectedId);
@@ -5537,7 +5852,22 @@ std::string_view embeddedIndexHtml() {
     document.querySelectorAll('[data-analysis-scope]').forEach(button => {
       button.addEventListener('click', () => setAnalysisScope(button.dataset.analysisScope));
     });
-    $('analysisPlanType').addEventListener('change', () => fillAnalysisPlanPipelines());
+    $('analysisPlanPipeline').addEventListener('change', syncAnalysisPlanPipeline);
+    $('analysisReferenceInput').addEventListener('change', async event => {
+      const files = [...event.target.files].slice(0, Math.max(0, 3 - (analysisPlanEditor.referenceImages || []).length));
+      for (const file of files) {
+        try { analysisPlanEditor.referenceImages.push(await compressAnalysisReference(file)); }
+        catch (err) { show(`图片处理失败：${err.message}`); }
+      }
+      event.target.value = '';
+      renderAnalysisReferences();
+    });
+    $('analysisReferenceGallery').addEventListener('click', event => {
+      const button = event.target.closest('[data-analysis-reference-remove]');
+      if (!button) return;
+      analysisPlanEditor.referenceImages.splice(Number(button.dataset.analysisReferenceRemove), 1);
+      renderAnalysisReferences();
+    });
     $('analysisPlanDevice').addEventListener('change', () => { updateAnalysisRoiCamera(); loadAnalysisRoiPreview(); });
     $('analysisBatchDevicePicker').addEventListener('change', () => { updateAnalysisRoiCamera(); loadAnalysisRoiPreview(); });
     $('analysisRoiDraw').addEventListener('click', () => {
@@ -5577,6 +5907,28 @@ std::string_view embeddedIndexHtml() {
       points.push(point);
       renderAnalysisRoi();
     });
+    $('analysisTripwireDraw').addEventListener('click', () => {
+      analysisPlanEditor.tripwire = [];
+      analysisPlanEditor.tripwireDrawing = true;
+      renderAnalysisTripwire();
+      show('请依次点击绊线起点和终点');
+    });
+    $('analysisTripwireClear').addEventListener('click', () => {
+      analysisPlanEditor.tripwire = [];
+      analysisPlanEditor.tripwireDrawing = false;
+      renderAnalysisTripwire();
+    });
+    $('analysisTripwireStage').addEventListener('click', event => {
+      if (!analysisPlanEditor.tripwireDrawing) { show('请先点击“绘制”'); return; }
+      const rect = $('analysisTripwireStage').getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      analysisPlanEditor.tripwire.push({
+        x: Math.max(0, Math.min(1000, Math.round((event.clientX - rect.left) / rect.width * 1000))),
+        y: Math.max(0, Math.min(563, Math.round((event.clientY - rect.top) / rect.height * 563)))
+      });
+      if (analysisPlanEditor.tripwire.length >= 2) analysisPlanEditor.tripwireDrawing = false;
+      renderAnalysisTripwire();
+    });
     $('analysisPlanForm').addEventListener('submit', async event => {
       event.preventDefault();
       const wasEditing = analysisPlanEditor.mode === 'edit';
@@ -5584,40 +5936,46 @@ std::string_view embeddedIndexHtml() {
         ? [...document.querySelectorAll('[data-analysis-batch-device]:checked')].map(input => input.dataset.analysisBatchDevice)
         : [$('analysisPlanDevice').value].filter(Boolean);
       if (!selectedIds.length) { show('请选择需要配置的相机'); return; }
-      if (analysisPlanEditor.roi.length < 3) { show('请绘制至少 3 个顶点的 ROI 防护区'); return; }
-      if (analysisPlanEditor.drawing) { show('请点击蓝色起点闭合 ROI 后保存'); return; }
-      const targetTypes = [
-        $('analysisTargetPerson').checked ? 'person' : '',
-        $('analysisTargetVehicle').checked ? 'vehicle' : ''
-      ].filter(Boolean);
+      const ruleMode = analysisRuleMode();
+      if (ruleMode === 'perimeter' && analysisPlanEditor.roi.length < 3) { show('请绘制至少 3 个顶点的 ROI 防护区'); return; }
+      if (ruleMode === 'perimeter' && analysisPlanEditor.drawing) { show('请点击蓝色起点闭合 ROI 后保存'); return; }
+      if (ruleMode === 'tripwire' && analysisPlanEditor.tripwire.length !== 2) { show('请绘制绊线起点和终点'); return; }
+      if (ruleMode === 'target' && !analysisPlanEditor.referenceImages.length) { show('请至少添加一张目标图片'); return; }
+      const planType = $('analysisPlanType').value;
+      const targetTypes = ruleMode === 'target'
+        ? [planType === 'vehicle' ? 'vehicle' : 'person']
+        : [
+            $('analysisTargetPerson').checked ? 'person' : '',
+            $('analysisTargetVehicle').checked ? 'vehicle' : ''
+          ].filter(Boolean);
       if (!targetTypes.length) { show('请至少选择一种检测对象'); return; }
       const baseName = $('analysisPlanName').value.trim();
       if (!baseName) { show('请输入方案名称'); return; }
+      const pipeline = analysisPlanPipeline($('analysisPlanPipeline').value);
+      if (!pipeline || !pipeline.enabled) {
+        show('请选择已启用的 Pipeline 后再保存布控方案');
+        return;
+      }
       const basePlan = {
-        type: $('analysisPlanType').value,
-        pipelineId: $('analysisPlanPipeline').value,
-        zone: $('analysisPlanZone').value.trim(),
+        type: pipeline.type,
+        pipelineId: pipeline.id,
+        zone: ruleMode === 'perimeter' ? $('analysisPlanZone').value.trim() : '',
         targetTypes,
         confidence: Number($('analysisPlanConfidence').value),
         regionOverlap: Number($('analysisPlanOverlap').value),
         trackingFrames: Number($('analysisPlanTrackFrames').value),
         cooldownSeconds: Number($('analysisPlanCooldown').value),
-        enableWhitelist: $('analysisPlanWhitelist').checked,
+        enableWhitelist: ruleMode === 'target' && $('analysisPlanWhitelist').checked,
         whitelistThreshold: Number($('analysisPlanWhitelistThreshold').value),
-        roi: analysisPlanEditor.roi.map(point => ({ x: point.x, y: point.y })),
-        recordEnabled: $('analysisPlanRecordEnabled').checked,
+        roi: ruleMode === 'perimeter' ? analysisPlanEditor.roi.map(point => ({ x: point.x, y: point.y })) : [],
+        tripwire: ruleMode === 'tripwire' ? analysisPlanEditor.tripwire.map(point => ({ x: point.x, y: point.y })) : [],
+        referenceImages: ruleMode === 'target' ? [...analysisPlanEditor.referenceImages] : [],
+        recordEnabled: ruleMode !== 'target' && $('analysisPlanRecordEnabled').checked,
         maxRecordSeconds: Number($('analysisPlanRecordMax').value),
         preSeconds: Number($('analysisPlanPre').value),
         postSeconds: Number($('analysisPlanPost').value),
         updatedAt: Date.now()
       };
-      if (basePlan.pipelineId) {
-        const pipeline = state.intelligence.pipelines.find(item => item.id === basePlan.pipelineId);
-        if (!pipeline || !pipeline.enabled || pipeline.type !== basePlan.type) {
-          show('请选择与当前分析类型匹配且已启用的 Pipeline');
-          return;
-        }
-      }
       if (wasEditing) {
         const index = state.intelligence.plans.findIndex(plan => plan.id === analysisPlanEditor.planId);
         if (index < 0) { show('方案不存在'); return; }
@@ -5669,6 +6027,10 @@ std::string_view embeddedIndexHtml() {
         return;
       }
       if (button.dataset.analysisPlan === 'start') {
+        if (!planUsesActivePipeline(plan)) {
+          show('请先点击布控，为该相机关联已启用的 Pipeline');
+          return;
+        }
         const previous = normalizeIntelligence(state.intelligence);
         analysisPlanRuntimeStates.set(plan.id, 'starting');
         renderIntelligence();
@@ -5701,12 +6063,18 @@ std::string_view embeddedIndexHtml() {
         }
       }
       if (button.dataset.analysisPlan === 'stop') {
+        const previous = normalizeIntelligence(state.intelligence);
         plan.running = false;
         plan.updatedAt = Date.now();
         analysisPlanRuntimeStates.delete(plan.id);
         if (await saveIntelligence({ silent: true })) {
           try {
-            const hasRunningPlan = state.intelligence.plans.some(item => item.running);
+            // The backend supervises all workers as one group. Stop the group
+            // before restarting only the plans that remain runnable.
+            await api('/api/intelligence/runtime', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: false })
+            });
+            const hasRunningPlan = state.intelligence.plans.some(item => item.running && planUsesActivePipeline(item) && state.devices.some(device => device.deviceId === item.deviceId && device.rtspUrl));
             await api('/api/intelligence/runtime', {
               method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: hasRunningPlan })
             });
@@ -5715,8 +6083,7 @@ std::string_view embeddedIndexHtml() {
               await saveIntelligence({ silent: true });
             }
           } catch (err) {
-            const stoppedPlan = state.intelligence.plans.find(item => item.id === plan.id);
-            if (stoppedPlan) stoppedPlan.running = true;
+            state.intelligence = previous;
             await saveIntelligence({ silent: true });
             renderIntelligence();
             show(`${plan.name} 停止失败：${err.message}`);
@@ -5763,6 +6130,10 @@ std::string_view embeddedIndexHtml() {
     $('analysisShowBoxes').addEventListener('change', event => {
       state.analysisShowBoxes = event.target.checked;
       renderAnalysisLive();
+    });
+    $('analysisRecordLive').addEventListener('click', () => {
+      if (analysisLiveRecording) stopAnalysisLiveRecording(true);
+      else startAnalysisLiveRecording();
     });
     $('analysisLiveDetail').addEventListener('click', event => {
       if (event.target.closest('[data-analysis-live-image]')) return;
